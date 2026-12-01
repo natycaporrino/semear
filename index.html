@@ -260,7 +260,7 @@ tr.inrow td{background:var(--ok-bg)}
     <button class="btn" type="submit" id="lockB">Entrar</button>
   </form>
   <p class="small muted" id="lockH" style="margin:12px 0 0"></p>
-  <p class="small muted" style="margin:10px 0 0;opacity:.7">Semear v6.55</p>
+  <p class="small muted" style="margin:10px 0 0;opacity:.7">Semear v6.56</p>
 </div></div>
 <div class="app hidden" id="appRoot">
   <nav>
@@ -488,7 +488,7 @@ function ouvirRemoto(){ if(!REF||unsubSnap) return;
     if(b.salt!==b64(SALT)){ toast('A senha foi trocada em outro aparelho'); bloquear(); return; }
     try{ const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(b.iv)},CK,unb64(b.data)); S=JSON.parse(new TextDecoder().decode(pt)); migrar(); lastApplied=b.updatedAt; lsSet(JSON.stringify(b)); render(); toast('Atualizado com o outro aparelho'); }catch(_){} },
     ()=>{ unsubSnap=null; SYNC='erro'; updFoot(); }); }
-const VERSAO='6.55';
+const VERSAO='6.56';
 function updFoot(){ const f=$('#footInfo'); if(f&&S) f.innerHTML=`${MODO==='manu'?'👀 Visualização da Manu':SYNC==='pc'?'💾 Salvo neste computador (com cópia automática)':SYNC==='on'?'🔄 Sincronizado entre aparelhos':SYNC==='erro'?'⚠ Sem conexão — salvo neste aparelho':'Dados só neste aparelho'}<br>Último backup: ${S.lastBackup?dBR(S.lastBackup):'nunca'}<br><span style="opacity:.7">Semear v${VERSAO}</span>`; }
 async function setPassword(pw){ SALT = crypto.getRandomValues(new Uint8Array(16)); CK = await deriveKey(pw, SALT); }
 
@@ -704,7 +704,9 @@ function render(){ setTimeout(selSoma,0);
   if(view==='painel'&&MODO!=='peterson'){ try{ const m0=$('#main'); const c0=m0.querySelector('.card'); const box=document.createElement('div'); box.className='card'; box.style.marginBottom='14px';
     box.innerHTML=`<div class="row" style="justify-content:space-between;flex-wrap:wrap"><h2 style="margin:0">🧾 Para onde vai o meu salário</h2><a href="#" id="irSep" class="small">ver cada dívida e conta ›</a></div>${distribuicaoHTML()}`;
     if(c0) c0.parentNode.insertBefore(box,c0); else m0.appendChild(box); $('#irSep').onclick=e=>{ e.preventDefault(); view='separado'; render(); window.scrollTo(0,0); };
-    const pb=petBlocoHTML(cicloOf(hoje())); if(pb){ const d2=document.createElement('div'); d2.innerHTML=pb; box.after(d2.firstElementChild); } }catch(_){} }
+    const pb=petBlocoHTML(cicloOf(hoje())); if(pb){ const d2=document.createElement('div'); d2.innerHTML=pb; box.after(d2.firstElementChild); }
+    const d3=document.createElement('div'); d3.innerHTML=pizzaNat(); box.after(d3.firstElementChild); }catch(_){} }
+  if(view==='casa'&&MODO==='dono'){ try{ const c0=$('#main').querySelector('.card'); const d3=document.createElement('div'); d3.innerHTML=pizzaNat(); if(c0) c0.before(d3.firstElementChild); }catch(_){} }
   if(view==='meses'&&MODO==='dono'){ try{ const g=$('#main').querySelector('.grid'); const pb=petBlocoHTML(S.config.cicloVer||cicloOf(hoje())); if(g&&pb){ const d2=document.createElement('div'); d2.innerHTML=pb; g.after(d2.firstElementChild); } }catch(_){} }
   const arr=ABAS[gAt]; if(arr){ const m=$('#main'); const d=document.createElement('div'); d.className='subtabs';
     d.innerHTML=arr.map(([v,n])=>`<button data-sv="${v}" class="${v===view?'on':''}">${n}</button>`).join(''); m.insertBefore(d,m.firstChild);
@@ -1993,9 +1995,11 @@ function pizzaMini(tit,ent,sai,semSobra){ const t=ent+sai; const R=60; const pc=
   return `<div style="flex:1;min-width:230px;text-align:center"><div style="font-weight:700;color:var(--h1);margin-bottom:2px">${tit}</div>${svg}
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;text-align:left;margin-top:4px"><div style="background:#6F7A5C;color:#fff;border-radius:10px;padding:7px 9px;font-size:12px">💰 Entrou<b style="display:block;font-size:15px">${brl(ent)}</b></div><div style="background:#9C6B61;color:#fff;border-radius:10px;padding:7px 9px;font-size:12px">💸 Saiu<b style="display:block;font-size:15px">${brl(sai)}</b></div></div>
     ${semSobra?'':`<div style="margin-top:6px;background:${sob>=0?'#E7E8DF':'#F6DADF'};border-radius:10px;padding:7px 9px;font-size:13px">${sob>=0?'✅ Sobra':'⚠️ Falta'} <b style="font-size:16px;color:${sob>=0?'#6F7A5C':'#A64B5B'}">${brl(Math.abs(sob))}</b></div>`}</div>`; }
-function pizzaES(nE,nS,pE,pS){ const sg=t=>`<div style="align-self:center;font-size:26px;color:var(--muted)">${t}</div>`;
-  return `<div class="card" style="margin-bottom:14px"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:6px"><h2 style="margin:0">🏡 Entrou × Saiu</h2><span class="small muted">contas e parcelas do mês · verde = entrou · rosa = saiu</span></div>
-   <div style="display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap;margin-top:8px">${pizzaMini('👩 Nat',nE,nS,true)}${sg('+')}${pizzaMini('👨 Peterson',pE,pS)}${sg('=')}${pizzaMini('🏡 Juntos',nE+pE,nS+pS,true)}</div></div>`; }
+function pizzaNat(){ const n=numerosMes(); const P=petC(); const pE=+P?.renda||0, pS=P?petTotal(P)+petDiv(P):0; const nE=n.sal+(n.ben||0), nS=n.dv+n.fx+n.dia;
+  return pizzaES(nE,nS,pE,pS,`você: salário${n.ben?' + bênção':''} × dívidas, contas e dia a dia · ele: contas e parcelas`,true); }
+function pizzaES(nE,nS,pE,pS,sub,tudo){ const sg=t=>`<div style="align-self:center;font-size:26px;color:var(--muted)">${t}</div>`;
+  return `<div class="card" style="margin-bottom:14px"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:6px"><h2 style="margin:0">🏡 Entrou × Saiu</h2><span class="small muted">${sub||'contas e parcelas do mês'} · verde = entrou · rosa = saiu</span></div>
+   <div style="display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap;margin-top:8px">${pizzaMini('👩 Nat',nE,nS,!tudo)}${sg('+')}${pizzaMini('👨 Peterson',pE,pS)}${sg('=')}${pizzaMini('🏡 Juntos',nE+pE,nS+pS,!tudo)}</div></div>`; }
 function rFam(){ const F=PREV?familiaPayload():FAM; if(!F) return; const sc=F.semana; const pend=new Set(FAMPEND); const ym=F.ciclo.ini.slice(0,7);
   const P=PREV?(petC()||(S.peterson={renda:null,itens:[]})):(PETC||={itens:[]}); const ord=F.contas.slice().sort((a,b)=>a.eff<b.eff?-1:a.eff>b.eff?1:0);
   const linha=x=>{ const pago=x.st==='pago', env=pend.has(x.key); return `<tr class="${pago||env?'pl-pago':''}"><td>${dBR(x.eff).slice(0,5)}</td><td>${esc(x.nome)}${x.obs?` <span class="small muted">${esc(x.obs)}</span>`:''}</td><td class="n">${brl(x.valor)}</td>
