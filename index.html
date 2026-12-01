@@ -260,7 +260,7 @@ tr.inrow td{background:var(--ok-bg)}
     <button class="btn" type="submit" id="lockB">Entrar</button>
   </form>
   <p class="small muted" id="lockH" style="margin:12px 0 0"></p>
-  <p class="small muted" style="margin:10px 0 0;opacity:.7">Semear v6.53</p>
+  <p class="small muted" style="margin:10px 0 0;opacity:.7">Semear v6.54</p>
 </div></div>
 <div class="app hidden" id="appRoot">
   <nav>
@@ -488,7 +488,7 @@ function ouvirRemoto(){ if(!REF||unsubSnap) return;
     if(b.salt!==b64(SALT)){ toast('A senha foi trocada em outro aparelho'); bloquear(); return; }
     try{ const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(b.iv)},CK,unb64(b.data)); S=JSON.parse(new TextDecoder().decode(pt)); migrar(); lastApplied=b.updatedAt; lsSet(JSON.stringify(b)); render(); toast('Atualizado com o outro aparelho'); }catch(_){} },
     ()=>{ unsubSnap=null; SYNC='erro'; updFoot(); }); }
-const VERSAO='6.53';
+const VERSAO='6.54';
 function updFoot(){ const f=$('#footInfo'); if(f&&S) f.innerHTML=`${MODO==='manu'?'👀 Visualização da Manu':SYNC==='pc'?'💾 Salvo neste computador (com cópia automática)':SYNC==='on'?'🔄 Sincronizado entre aparelhos':SYNC==='erro'?'⚠ Sem conexão — salvo neste aparelho':'Dados só neste aparelho'}<br>Último backup: ${S.lastBackup?dBR(S.lastBackup):'nunca'}<br><span style="opacity:.7">Semear v${VERSAO}</span>`; }
 async function setPassword(pw){ SALT = crypto.getRandomValues(new Uint8Array(16)); CK = await deriveKey(pw, SALT); }
 
@@ -1983,20 +1983,19 @@ function entrarFamilia(){ $('#lock').classList.add('hidden'); $('#appRoot').clas
   unsubFam=DBH.doc('familia/estado').onSnapshot(async sn=>{ if(!sn.exists||MODO!=='peterson') return; try{ const r=await decryptBlob(sn.data(),FAMPW); FAM=r.obj; const pagos=new Set(FAM.contas.filter(x=>x.st==='pago').map(x=>x.key)); FAMPEND=FAMPEND.filter(k=>!pagos.has(k)); rFam(); }catch(_){} }); }
 async function enviarAcao(a){ if(!DBH){ try{ const q=lsJ('semear_acoes')||[]; q.push({...a,por:'Peterson',em:Date.now(),id:'l'+uid()}); localStorage.setItem('semear_acoes',JSON.stringify(q)); return true; }catch(_){ toast('Não consegui salvar.'); return false; } } try{ await DBH.collection('acoes').add({...a,por:'Peterson',em:Date.now()}); return true; }catch(e){ toast('Não consegui enviar. Verifique a internet.'); return false; } }
 let PREV=false;
-function pizzaES(ent,sai,qnt){ const t=ent+sai; if(!t) return ''; const pe=ent/t, ps=sai/t; const R=80;
-  const pt=a=>[Math.sin(a)*R,-Math.cos(a)*R].map(v=>v.toFixed(1));
-  const fatia=(a0,a1,cor,dx)=>{ const [x0,y0]=pt(a0),[x1,y1]=pt(a1); const big=(a1-a0)>Math.PI?1:0; return `<path d="M0,0 L${x0},${y0} A${R},${R} 0 ${big} 1 ${x1},${y1} Z" fill="${cor}" transform="translate(${dx.toFixed(1)},0)"/>`; };
-  const aE=pe*2*Math.PI; const mE=aE/2, mS=aE+(2*Math.PI-aE)/2; const off=a=>Math.sin(a)*7;
-  const lab=(a,txt,dx)=>{ const x=Math.sin(a)*46+dx, y=-Math.cos(a)*46+6; return `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" fill="#fff" font-size="16" font-weight="700" text-anchor="middle">${txt}</text>`; };
-  const pc=v=>(v*100).toFixed(1).replace('.',',')+'%'; const sob=ent-sai;
-  return `<div class="card" style="margin-bottom:14px"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:6px"><h2 style="margin:0">🏡 Entrou × Saiu</h2><span class="small muted">${qnt}</span></div>
-   <div style="display:flex;gap:18px;align-items:center;flex-wrap:wrap;margin-top:6px">
-   <svg viewBox="-100 -95 200 190" width="220" height="210"><g>${fatia(0,aE,'#6F7A5C',off(mE))}${fatia(aE,2*Math.PI,'#9C6B61',off(mS))}${lab(mE,pc(pe),off(mE))}${lab(mS,pc(ps),off(mS))}</g></svg>
-   <div style="flex:1;min-width:240px;display:grid;gap:10px">
-     <div class="row" style="gap:10px"><div style="flex:1;background:#6F7A5C;color:#fff;border-radius:12px;padding:12px">💰 Entrou<b style="display:block;font-size:22px">${brl(ent)}</b></div>
-     <div style="flex:1;background:#9C6B61;color:#fff;border-radius:12px;padding:12px">💸 Saiu<b style="display:block;font-size:22px">${brl(sai)}</b></div></div>
-     <div style="background:${sob>=0?'#E7E8DF':'#F6DADF'};border-radius:12px;padding:12px;font-size:15px">${sob>=0?'✅ Sobra':'⚠️ Falta'} <b style="font-size:22px;color:${sob>=0?'#6F7A5C':'#A64B5B'}">${brl(Math.abs(sob))}</b> <span class="small muted">· ${ent?Math.round(sai/ent*100):0}% do que entra já sai</span></div>
-   </div></div></div>`; }
+function pizzaMini(tit,ent,sai){ const t=ent+sai; const R=60; const pc=v=>(v*100).toFixed(1).replace('.',',')+'%'; const sob=ent-sai;
+  let svg='<div class="small muted" style="height:150px;display:flex;align-items:center;justify-content:center">sem valores</div>';
+  if(t>0){ const pe=ent/t, ps=sai/t; const pt=a=>[Math.sin(a)*R,-Math.cos(a)*R].map(v=>v.toFixed(1));
+    const fatia=(a0,a1,cor,dx)=>{ if(a1-a0>=2*Math.PI-1e-6) return `<circle r="${R}" fill="${cor}"/>`; const [x0,y0]=pt(a0),[x1,y1]=pt(a1); const big=(a1-a0)>Math.PI?1:0; return `<path d="M0,0 L${x0},${y0} A${R},${R} 0 ${big} 1 ${x1},${y1} Z" fill="${cor}" transform="translate(${dx.toFixed(1)},0)"/>`; };
+    const aE=pe*2*Math.PI, mE=aE/2, mS=aE+(2*Math.PI-aE)/2, off=a=>Math.sin(a)*5;
+    const lab=(a,txt,dx)=>`<text x="${(Math.sin(a)*34+dx).toFixed(1)}" y="${(-Math.cos(a)*34+5).toFixed(1)}" fill="#fff" font-size="13" font-weight="700" text-anchor="middle">${txt}</text>`;
+    svg=`<svg viewBox="-75 -70 150 140" width="160" height="150">${fatia(0,aE,'#6F7A5C',off(mE))}${fatia(aE,2*Math.PI,'#9C6B61',off(mS))}${pe>0.06?lab(mE,pc(pe),off(mE)):''}${ps>0.06?lab(mS,pc(ps),off(mS)):''}</svg>`; }
+  return `<div style="flex:1;min-width:230px;text-align:center"><div style="font-weight:700;color:var(--h1);margin-bottom:2px">${tit}</div>${svg}
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;text-align:left;margin-top:4px"><div style="background:#6F7A5C;color:#fff;border-radius:10px;padding:7px 9px;font-size:12px">💰 Entrou<b style="display:block;font-size:15px">${brl(ent)}</b></div><div style="background:#9C6B61;color:#fff;border-radius:10px;padding:7px 9px;font-size:12px">💸 Saiu<b style="display:block;font-size:15px">${brl(sai)}</b></div></div>
+    <div style="margin-top:6px;background:${sob>=0?'#E7E8DF':'#F6DADF'};border-radius:10px;padding:7px 9px;font-size:13px">${sob>=0?'✅ Sobra':'⚠️ Falta'} <b style="font-size:16px;color:${sob>=0?'#6F7A5C':'#A64B5B'}">${brl(Math.abs(sob))}</b></div></div>`; }
+function pizzaES(nE,nS,pE,pS){ const sg=t=>`<div style="align-self:center;font-size:26px;color:var(--muted)">${t}</div>`;
+  return `<div class="card" style="margin-bottom:14px"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:6px"><h2 style="margin:0">🏡 Entrou × Saiu</h2><span class="small muted">contas e parcelas do mês · verde = entrou · rosa = saiu</span></div>
+   <div style="display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap;margin-top:8px">${pizzaMini('👩 Nat',nE,nS)}${sg('+')}${pizzaMini('👨 Peterson',pE,pS)}${sg('=')}${pizzaMini('🏡 Juntos',nE+pE,nS+pS)}</div></div>`; }
 function rFam(){ const F=PREV?familiaPayload():FAM; if(!F) return; const sc=F.semana; const pend=new Set(FAMPEND); const ym=F.ciclo.ini.slice(0,7);
   const P=PREV?(petC()||(S.peterson={renda:null,itens:[]})):(PETC||={itens:[]}); const ord=F.contas.slice().sort((a,b)=>a.eff<b.eff?-1:a.eff>b.eff?1:0);
   const linha=x=>{ const pago=x.st==='pago', env=pend.has(x.key); return `<tr class="${pago||env?'pl-pago':''}"><td>${dBR(x.eff).slice(0,5)}</td><td>${esc(x.nome)}${x.obs?` <span class="small muted">${esc(x.obs)}</span>`:''}</td><td class="n">${brl(x.valor)}</td>
@@ -2019,7 +2018,7 @@ function rFam(){ const F=PREV?familiaPayload():FAM; if(!F) return; const sc=F.se
     ${n+pe>0?`<div style="height:8px;border-radius:5px;overflow:hidden;display:flex;margin-top:8px"><div style="width:${n/(n+pe)*100}%;background:#B98E83"></div><div style="flex:1;background:#999B85"></div></div>`:''}
     ${somar?`<div style="margin-top:8px;padding-top:8px;border-top:1px solid var(--line)" class="small">Somando os dois: <b style="font-size:16px;color:var(--h1)">${brl(n+pe)}</b></div>`:''}${extra}</div>`;
   $('#main').innerHTML=prevTop+`<div class="row" style="justify-content:space-between;flex-wrap:wrap"><div><h1>Olá, Peterson 👋</h1><p class="sub">Nossa casa · mês de <b>${dBR(F.ciclo.ini).slice(0,5)} a ${dBR(F.ciclo.fim).slice(0,5)}</b> · atualizado ${new Date(F.gerado).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}</p></div></div>
-  ${pizzaES((F.pro||0)+renda,natCasa+petCasa+(F.totDiv||0)+petD,'Nat + Peterson · contas e parcelas do mês')}
+  ${pizzaES(F.pro||0,natCasa+(F.totDiv||0),renda,petCasa+petD)}
   <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-bottom:14px">
     ${dupla('💰 Entra no mês',F.pro||0,renda,'pró-labore · dia 24',renda?(petRecTxt(P,F.ciclo.ini)||''):'não informado')}
     ${dupla('🏡 Contas da casa',natCasa,petCasa,'paga','paga')}
