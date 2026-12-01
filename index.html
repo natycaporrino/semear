@@ -44,8 +44,7 @@ nav .foot{margin-top:auto;font-size:11px;color:var(--muted);padding:8px}
 main{padding:28px 40px 60px;width:100%;min-width:0;max-width:var(--larg,1500px);margin:0 auto}
 h1{font-size:26px;margin:0 0 4px;font-family:Georgia,Cambria,"Times New Roman",serif;color:var(--h1);font-weight:700}
 h2{font-family:Georgia,Cambria,"Times New Roman",serif;color:var(--h1)}
-#btnUpd{display:none!important}
-body.modo-fam #footInfo,body.modo-fam nav button[data-v],body.modo-fam #btnUpd,body.modo-manu #btnUpd{display:none!important}
+body.modo-fam #footInfo,body.modo-fam nav button[data-v],body.modo-x #nada{display:none!important}
 body.modo-manu main::before{content:'👀 Modo visualização (Manu) — nada que você clicar muda os dados da Nat.';display:block;background:var(--ama,#F8F0DA);color:#8A6A2E;border-radius:10px;padding:8px 12px;margin-bottom:12px;font-size:13px;font-weight:600}
 .subtabs{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 16px}.subtabs button{all:unset;cursor:pointer;padding:7px 15px;border-radius:999px;background:var(--soft);border:1px solid var(--line);color:var(--muted);font-size:13px;font-weight:600}.subtabs button:hover{color:var(--ink)}.subtabs button.on{background:var(--lilas);border-color:var(--lilas);color:var(--h1)}
 #novid{position:fixed;inset:0;background:rgba(74,58,54,.35);display:flex;align-items:center;justify-content:center;z-index:99;padding:16px}#novid .box{background:var(--panel);border-radius:18px;max-width:460px;width:100%;padding:24px;box-shadow:0 10px 40px rgba(74,58,54,.25);border-top:5px solid var(--lilas)}#novid h2{font-size:21px;margin:0 0 6px}#novid ul{margin:10px 0 18px;padding-left:20px;line-height:1.6}
@@ -261,7 +260,7 @@ tr.inrow td{background:var(--ok-bg)}
     <button class="btn" type="submit" id="lockB">Entrar</button>
   </form>
   <p class="small muted" id="lockH" style="margin:12px 0 0"></p>
-  <p class="small muted" style="margin:10px 0 0;opacity:.7">Semear v6.52</p>
+  <p class="small muted" style="margin:10px 0 0;opacity:.7">Semear v6.53</p>
 </div></div>
 <div class="app hidden" id="appRoot">
   <nav>
@@ -489,7 +488,7 @@ function ouvirRemoto(){ if(!REF||unsubSnap) return;
     if(b.salt!==b64(SALT)){ toast('A senha foi trocada em outro aparelho'); bloquear(); return; }
     try{ const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(b.iv)},CK,unb64(b.data)); S=JSON.parse(new TextDecoder().decode(pt)); migrar(); lastApplied=b.updatedAt; lsSet(JSON.stringify(b)); render(); toast('Atualizado com o outro aparelho'); }catch(_){} },
     ()=>{ unsubSnap=null; SYNC='erro'; updFoot(); }); }
-const VERSAO='6.52';
+const VERSAO='6.53';
 function updFoot(){ const f=$('#footInfo'); if(f&&S) f.innerHTML=`${MODO==='manu'?'👀 Visualização da Manu':SYNC==='pc'?'💾 Salvo neste computador (com cópia automática)':SYNC==='on'?'🔄 Sincronizado entre aparelhos':SYNC==='erro'?'⚠ Sem conexão — salvo neste aparelho':'Dados só neste aparelho'}<br>Último backup: ${S.lastBackup?dBR(S.lastBackup):'nunca'}<br><span style="opacity:.7">Semear v${VERSAO}</span>`; }
 async function setPassword(pw){ SALT = crypto.getRandomValues(new Uint8Array(16)); CK = await deriveKey(pw, SALT); }
 
@@ -2955,7 +2954,7 @@ async function checarUpd(manual){ const b=$('#badgeUpd'); if(!SRV){ if(manual){ 
   const v=await versaoNova(); b?.classList.toggle('hidden',!v);
   if(v){ if(!manual) return; if(await confirmar(`✨ Tem versão nova: ${v} (você está na ${VERSAO}).\nAtualizar agora? Seus dados continuam os mesmos.`)) location.reload(); }
   else if(manual) toast(`✅ Você já está na versão mais nova (${VERSAO})`); }
-document.getElementById('btnUpd').onclick=()=>checarUpd(true);
+document.getElementById('btnUpd').onclick=()=>{ toast('Atualizando…'); location.replace(location.pathname+'?v='+Date.now()); };
 setInterval(()=>checarUpd(false),20*60*1000); setTimeout(()=>checarUpd(false),5000);
 (async()=>{ if(location.protocol==='file:'){ try{ const ctl=new AbortController(); setTimeout(()=>ctl.abort(),1500); const r=await fetch(SRVURL+'ping',{signal:ctl.signal}); if(r.ok){ const b=lsGet(); if(b) await fetch(SRVURL+'dados',{method:'POST',body:b}); location.replace(SRVURL); return; } }catch(_){} } lockScreen(); })();
 </script>
