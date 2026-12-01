@@ -260,7 +260,7 @@ tr.inrow td{background:var(--ok-bg)}
     <button class="btn" type="submit" id="lockB">Entrar</button>
   </form>
   <p class="small muted" id="lockH" style="margin:12px 0 0"></p>
-  <p class="small muted" style="margin:10px 0 0;opacity:.7">Semear v6.54</p>
+  <p class="small muted" style="margin:10px 0 0;opacity:.7">Semear v6.55</p>
 </div></div>
 <div class="app hidden" id="appRoot">
   <nav>
@@ -488,7 +488,7 @@ function ouvirRemoto(){ if(!REF||unsubSnap) return;
     if(b.salt!==b64(SALT)){ toast('A senha foi trocada em outro aparelho'); bloquear(); return; }
     try{ const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(b.iv)},CK,unb64(b.data)); S=JSON.parse(new TextDecoder().decode(pt)); migrar(); lastApplied=b.updatedAt; lsSet(JSON.stringify(b)); render(); toast('Atualizado com o outro aparelho'); }catch(_){} },
     ()=>{ unsubSnap=null; SYNC='erro'; updFoot(); }); }
-const VERSAO='6.54';
+const VERSAO='6.55';
 function updFoot(){ const f=$('#footInfo'); if(f&&S) f.innerHTML=`${MODO==='manu'?'👀 Visualização da Manu':SYNC==='pc'?'💾 Salvo neste computador (com cópia automática)':SYNC==='on'?'🔄 Sincronizado entre aparelhos':SYNC==='erro'?'⚠ Sem conexão — salvo neste aparelho':'Dados só neste aparelho'}<br>Último backup: ${S.lastBackup?dBR(S.lastBackup):'nunca'}<br><span style="opacity:.7">Semear v${VERSAO}</span>`; }
 async function setPassword(pw){ SALT = crypto.getRandomValues(new Uint8Array(16)); CK = await deriveKey(pw, SALT); }
 
@@ -1983,7 +1983,7 @@ function entrarFamilia(){ $('#lock').classList.add('hidden'); $('#appRoot').clas
   unsubFam=DBH.doc('familia/estado').onSnapshot(async sn=>{ if(!sn.exists||MODO!=='peterson') return; try{ const r=await decryptBlob(sn.data(),FAMPW); FAM=r.obj; const pagos=new Set(FAM.contas.filter(x=>x.st==='pago').map(x=>x.key)); FAMPEND=FAMPEND.filter(k=>!pagos.has(k)); rFam(); }catch(_){} }); }
 async function enviarAcao(a){ if(!DBH){ try{ const q=lsJ('semear_acoes')||[]; q.push({...a,por:'Peterson',em:Date.now(),id:'l'+uid()}); localStorage.setItem('semear_acoes',JSON.stringify(q)); return true; }catch(_){ toast('Não consegui salvar.'); return false; } } try{ await DBH.collection('acoes').add({...a,por:'Peterson',em:Date.now()}); return true; }catch(e){ toast('Não consegui enviar. Verifique a internet.'); return false; } }
 let PREV=false;
-function pizzaMini(tit,ent,sai){ const t=ent+sai; const R=60; const pc=v=>(v*100).toFixed(1).replace('.',',')+'%'; const sob=ent-sai;
+function pizzaMini(tit,ent,sai,semSobra){ const t=ent+sai; const R=60; const pc=v=>(v*100).toFixed(1).replace('.',',')+'%'; const sob=ent-sai;
   let svg='<div class="small muted" style="height:150px;display:flex;align-items:center;justify-content:center">sem valores</div>';
   if(t>0){ const pe=ent/t, ps=sai/t; const pt=a=>[Math.sin(a)*R,-Math.cos(a)*R].map(v=>v.toFixed(1));
     const fatia=(a0,a1,cor,dx)=>{ if(a1-a0>=2*Math.PI-1e-6) return `<circle r="${R}" fill="${cor}"/>`; const [x0,y0]=pt(a0),[x1,y1]=pt(a1); const big=(a1-a0)>Math.PI?1:0; return `<path d="M0,0 L${x0},${y0} A${R},${R} 0 ${big} 1 ${x1},${y1} Z" fill="${cor}" transform="translate(${dx.toFixed(1)},0)"/>`; };
@@ -1992,10 +1992,10 @@ function pizzaMini(tit,ent,sai){ const t=ent+sai; const R=60; const pc=v=>(v*100
     svg=`<svg viewBox="-75 -70 150 140" width="160" height="150">${fatia(0,aE,'#6F7A5C',off(mE))}${fatia(aE,2*Math.PI,'#9C6B61',off(mS))}${pe>0.06?lab(mE,pc(pe),off(mE)):''}${ps>0.06?lab(mS,pc(ps),off(mS)):''}</svg>`; }
   return `<div style="flex:1;min-width:230px;text-align:center"><div style="font-weight:700;color:var(--h1);margin-bottom:2px">${tit}</div>${svg}
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;text-align:left;margin-top:4px"><div style="background:#6F7A5C;color:#fff;border-radius:10px;padding:7px 9px;font-size:12px">💰 Entrou<b style="display:block;font-size:15px">${brl(ent)}</b></div><div style="background:#9C6B61;color:#fff;border-radius:10px;padding:7px 9px;font-size:12px">💸 Saiu<b style="display:block;font-size:15px">${brl(sai)}</b></div></div>
-    <div style="margin-top:6px;background:${sob>=0?'#E7E8DF':'#F6DADF'};border-radius:10px;padding:7px 9px;font-size:13px">${sob>=0?'✅ Sobra':'⚠️ Falta'} <b style="font-size:16px;color:${sob>=0?'#6F7A5C':'#A64B5B'}">${brl(Math.abs(sob))}</b></div></div>`; }
+    ${semSobra?'':`<div style="margin-top:6px;background:${sob>=0?'#E7E8DF':'#F6DADF'};border-radius:10px;padding:7px 9px;font-size:13px">${sob>=0?'✅ Sobra':'⚠️ Falta'} <b style="font-size:16px;color:${sob>=0?'#6F7A5C':'#A64B5B'}">${brl(Math.abs(sob))}</b></div>`}</div>`; }
 function pizzaES(nE,nS,pE,pS){ const sg=t=>`<div style="align-self:center;font-size:26px;color:var(--muted)">${t}</div>`;
   return `<div class="card" style="margin-bottom:14px"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:6px"><h2 style="margin:0">🏡 Entrou × Saiu</h2><span class="small muted">contas e parcelas do mês · verde = entrou · rosa = saiu</span></div>
-   <div style="display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap;margin-top:8px">${pizzaMini('👩 Nat',nE,nS)}${sg('+')}${pizzaMini('👨 Peterson',pE,pS)}${sg('=')}${pizzaMini('🏡 Juntos',nE+pE,nS+pS)}</div></div>`; }
+   <div style="display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap;margin-top:8px">${pizzaMini('👩 Nat',nE,nS,true)}${sg('+')}${pizzaMini('👨 Peterson',pE,pS)}${sg('=')}${pizzaMini('🏡 Juntos',nE+pE,nS+pS,true)}</div></div>`; }
 function rFam(){ const F=PREV?familiaPayload():FAM; if(!F) return; const sc=F.semana; const pend=new Set(FAMPEND); const ym=F.ciclo.ini.slice(0,7);
   const P=PREV?(petC()||(S.peterson={renda:null,itens:[]})):(PETC||={itens:[]}); const ord=F.contas.slice().sort((a,b)=>a.eff<b.eff?-1:a.eff>b.eff?1:0);
   const linha=x=>{ const pago=x.st==='pago', env=pend.has(x.key); return `<tr class="${pago||env?'pl-pago':''}"><td>${dBR(x.eff).slice(0,5)}</td><td>${esc(x.nome)}${x.obs?` <span class="small muted">${esc(x.obs)}</span>`:''}</td><td class="n">${brl(x.valor)}</td>
@@ -2024,15 +2024,15 @@ function rFam(){ const F=PREV?familiaPayload():FAM; if(!F) return; const sc=F.se
     ${dupla('🏡 Contas da casa',natCasa,petCasa,'paga','paga')}
     ${dupla('🌱 Dívidas e parcelas do mês',F.totDiv||0,petD,(F.pro?`<b>${Math.round((F.totDiv||0)/F.pro*100)}% do salário</b>`:'parcelas do mês'),petD?(renda?`<b>${Math.round(petD/renda*100)}% do salário</b>`:'cartão, empréstimo…'):'nenhuma informada',`<div class="small" style="line-height:1.7;margin-top:8px">${(F.grupos||[]).map(g=>`${g.n}: <b>${brl(g.v)}</b>`).join('<br>')}${(P.dividas||[]).length?`<div class="muted" style="margin-top:4px">Peterson: ${P.dividas.map(x=>`${esc(x.nome)} <b>${brl(+x.valor||0)}</b>`).join(' · ')}</div>`:''}</div>`)}</div>
   ${(()=>{ const sai=natCasa+petCasa+(F.totDiv||0)+petD; if(!sai) return '';
-    const rosca=(tit,partes,ent,iDiv)=>{ const t=partes.reduce((a,p)=>a+p[0],0); let off=0; const arc=(v,c)=>{ const Lg=t?v/t*100:0; const r=`<circle cx="21" cy="21" r="15.9" fill="none" stroke="${c}" stroke-width="6" stroke-dasharray="${Lg} ${100-Lg}" stroke-dashoffset="${25-off}"/>`; off+=Lg; return r; };
+    const rosca=(tit,partes,ent,iDiv,semSobra)=>{ const t=partes.reduce((a,p)=>a+p[0],0); let off=0; const arc=(v,c)=>{ const Lg=t?v/t*100:0; const r=`<circle cx="21" cy="21" r="15.9" fill="none" stroke="${c}" stroke-width="6" stroke-dasharray="${Lg} ${100-Lg}" stroke-dashoffset="${25-off}"/>`; off+=Lg; return r; };
       const sob=ent-t;
       return `<div style="flex:1;min-width:250px;text-align:center"><div style="font-weight:700;color:var(--h1);margin-bottom:4px">${tit}</div><svg width="150" height="150" viewBox="0 0 42 42"><circle cx="21" cy="21" r="15.9" fill="none" stroke="var(--soft)" stroke-width="6"/>${t?partes.map(p=>arc(p[0],p[1])).join(''):''}<text x="21" y="20" text-anchor="middle" font-size="3.6" font-weight="700" fill="#7E544C">${brl(t).replace(/,\d\d$/,'')}</text><text x="21" y="24.5" text-anchor="middle" font-size="2.5" fill="#9A8780">sai no mês</text></svg>
-        <div class="small" style="text-align:left;line-height:1.9;display:inline-block">${partes.map(p=>`<div><span style="color:${p[1]}">■</span> ${p[2]}: <b>${brl(p[0])}</b></div>`).join('')}<div class="muted">entra: ${ent?brl(ent):'não informado'}</div>${ent?`<div>dívidas = <b>${Math.round(iDiv.reduce((a,k)=>a+partes[k][0],0)/ent*100)}%</b> do que entra</div>`:''}${ent?`<div>${sob>=0?`sobra <b class="pos">${brl(sob)}</b>`:`falta <b class="neg">${brl(-sob)}</b>`}</div>`:''}</div></div>`; };
+        <div class="small" style="text-align:left;line-height:1.9;display:inline-block">${partes.map(p=>`<div><span style="color:${p[1]}">■</span> ${p[2]}: <b>${brl(p[0])}</b></div>`).join('')}<div class="muted">entra: ${ent?brl(ent):'não informado'}</div>${ent?`<div>dívidas = <b>${Math.round(iDiv.reduce((a,k)=>a+partes[k][0],0)/ent*100)}%</b> do que entra</div>`:''}${!semSobra&&ent?`<div>${sob>=0?`sobra <b class="pos">${brl(sob)}</b>`:`falta <b class="neg">${brl(-sob)}</b>`}</div>`:''}</div></div>`; };
     const sinal=(t)=>`<div style="align-self:center;font-size:28px;color:var(--muted);padding:0 4px">${t}</div>`;
     return `<div class="card" style="margin-bottom:14px"><h2 style="margin:0 0 10px">🏡 Para onde vai o dinheiro da casa</h2><div style="display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap;justify-content:space-between">
-      ${rosca('👩 Nat',[[natCasa,'#B98E83','Contas'],[F.totDiv||0,'#9C6B61','Dívidas e parcelas']],F.pro||0,[1])}${sinal('+')}
+      ${rosca('👩 Nat',[[natCasa,'#B98E83','Contas'],[F.totDiv||0,'#9C6B61','Dívidas e parcelas']],F.pro||0,[1],true)}${sinal('+')}
       ${rosca('👨 Peterson',[[petCasa,'#999B85','Contas'],[petD,'#6F7A5C','Dívidas e parcelas']],renda,[1])}${sinal('=')}
-      ${rosca('🏡 Juntos',[[natCasa,'#B98E83','Contas da Nat'],[F.totDiv||0,'#9C6B61','Dívidas da Nat'],[petCasa,'#999B85','Contas do Peterson'],[petD,'#6F7A5C','Dívidas do Peterson']],(F.pro||0)+renda,[1,3])}</div></div>`; })()}
+      ${rosca('🏡 Juntos',[[natCasa,'#B98E83','Contas da Nat'],[F.totDiv||0,'#9C6B61','Dívidas da Nat'],[petCasa,'#999B85','Contas do Peterson'],[petD,'#6F7A5C','Dívidas do Peterson']],(F.pro||0)+renda,[1,3],true)}</div></div>`; })()}
   <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:14px;margin-bottom:14px">
     <div class="card"><h2 style="margin-top:0">👩 Contas que a Nat paga</h2>${tab(ord,'Nenhuma conta neste mês.')}<div class="small muted" style="margin-top:6px">você pode marcar ✓ pago · o valor só a Nat muda</div></div>
     <div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">👨 Contas que eu pago</h2><button class="btn small" id="petAdd">＋ Nova conta</button></div>
