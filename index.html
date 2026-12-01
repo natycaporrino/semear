@@ -261,7 +261,7 @@ tr.inrow td{background:var(--ok-bg)}
     <button class="btn" type="submit" id="lockB">Entrar</button>
   </form>
   <p class="small muted" id="lockH" style="margin:12px 0 0"></p>
-  <p class="small muted" style="margin:10px 0 0;opacity:.7">Semear v6.48</p>
+  <p class="small muted" style="margin:10px 0 0;opacity:.7">Semear v6.49</p>
 </div></div>
 <div class="app hidden" id="appRoot">
   <nav>
@@ -483,7 +483,7 @@ function ouvirRemoto(){ if(!REF||unsubSnap) return;
     if(b.salt!==b64(SALT)){ toast('A senha foi trocada em outro aparelho'); bloquear(); return; }
     try{ const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(b.iv)},CK,unb64(b.data)); S=JSON.parse(new TextDecoder().decode(pt)); migrar(); lastApplied=b.updatedAt; lsSet(JSON.stringify(b)); render(); toast('Atualizado com o outro aparelho'); }catch(_){} },
     ()=>{ unsubSnap=null; SYNC='erro'; updFoot(); }); }
-const VERSAO='6.48';
+const VERSAO='6.49';
 function updFoot(){ const f=$('#footInfo'); if(f&&S) f.innerHTML=`${MODO==='manu'?'👀 Visualização da Manu':SYNC==='pc'?'💾 Salvo neste computador (com cópia automática)':SYNC==='on'?'🔄 Sincronizado entre aparelhos':SYNC==='erro'?'⚠ Sem conexão — salvo neste aparelho':'Dados só neste aparelho'}<br>Último backup: ${S.lastBackup?dBR(S.lastBackup):'nunca'}<br><span style="opacity:.7">Semear v${VERSAO}</span>`; }
 async function setPassword(pw){ SALT = crypto.getRandomValues(new Uint8Array(16)); CK = await deriveKey(pw, SALT); }
 
@@ -2018,8 +2018,8 @@ function rFam(){ const F=PREV?familiaPayload():FAM; if(!F) return; const sc=F.se
       <div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--line)">${recebeHTML(P,!pv0)}</div>
       <div class="small muted" style="margin-top:6px">${PREV?'✏️ é assim que ele mexe: cria, muda valor e apaga. O que você mudar aqui fica salvo e entra no relatório da Manu.':'você cria, muda valor e apaga · a Nat vê estas contas'}</div></div></div>
   <div class="card" style="margin-bottom:14px"><div class="row" style="justify-content:space-between"><h2 style="margin:0">💳 Minhas dívidas (cartão, empréstimo…)</h2><button class="btn small" id="pdAdd">＋ Nova dívida</button></div>
-    ${(P.dividas||[]).length?`<table style="margin-top:8px"><thead><tr><th>Dívida</th><th>Tipo</th><th class="n">Parcela por mês</th><th>Faltam</th><th></th></tr></thead><tbody>${P.dividas.map((x,k)=>`<tr><td>${esc(x.nome)}</td><td><select class="mini" data-pdt="${k}">${PDTIPOS.map(t=>`<option ${t===x.tipo?'selected':''}>${t}</option>`).join('')}</select></td><td class="n"><input class="mini" style="width:96px" value="${(+x.valor||0).toFixed(2).replace('.',',')}" data-pdv="${k}"></td><td><input class="mini" style="width:56px" value="${x.faltam||''}" data-pdf="${k}" placeholder="—"> <span class="small muted">parcelas</span></td><td><button class="btn ghost small" data-pdx="${k}">✕</button></td></tr>`).join('')}<tr><td><b>Total por mês</b></td><td></td><td class="n"><b>${brl(petD)}</b></td><td></td><td></td></tr></tbody></table>`:`<p class="small muted">Nenhuma dívida cadastrada. Se tiver cartão parcelado ou empréstimo, clique em ＋ Nova dívida.</p>`}
-    <div class="small muted" style="margin-top:6px">entra na soma com as da Nat · a Nat e a Manu veem</div></div>
+    ${(P.dividas||[]).length?`<table style="margin-top:8px"><thead><tr><th>Dívida</th><th>Tipo</th><th class="n">Parcela por mês</th><th>Faltam</th><th class="n">Falta pagar</th><th></th></tr></thead><tbody>${P.dividas.map((x,k)=>`<tr><td>${esc(x.nome)}</td><td><select class="mini" data-pdt="${k}">${PDTIPOS.map(t=>`<option ${t===x.tipo?'selected':''}>${t}</option>`).join('')}</select></td><td class="n"><input class="mini" style="width:96px" value="${(+x.valor||0).toFixed(2).replace('.',',')}" data-pdv="${k}"></td><td><input class="mini" style="width:56px" value="${x.faltam||''}" data-pdf="${k}" placeholder="—"> <span class="small muted">parcelas</span></td><td class="n">${x.faltam?brl((+x.valor||0)*x.faltam):'<span class="muted">—</span>'}</td><td><button class="btn ghost small" data-pdx="${k}">✕</button></td></tr>`).join('')}<tr><td><b>Total por mês</b></td><td></td><td class="n"><b>${brl(petD)}</b></td><td></td><td class="n"><b>${brl((P.dividas||[]).reduce((a,x)=>a+(x.faltam?(+x.valor||0)*x.faltam:0),0))}</b></td><td></td></tr></tbody></table>`:`<p class="small muted">Nenhuma dívida cadastrada. Se tiver cartão parcelado ou empréstimo, clique em ＋ Nova dívida.</p>`}
+    <div class="small muted" style="margin-top:6px">Os gráficos lá em cima mostram o que sai <b>por mês</b> (a parcela). "Faltam" muda só o total que falta pagar. Para simular renegociar, mude também o valor da parcela. · entra na soma com as da Nat · a Nat e a Manu veem</div></div>
   
   ${sc?`<div class="card" style="margin-bottom:14px;border:2px solid var(--verde)"><h2 style="margin-top:0">🛒 Semana de ${dBR(sc.a).slice(0,5)} a ${dBR(sc.b).slice(0,5)}</h2>
     <div style="font-size:18px">${resta>=0?`Ainda dá para gastar <b class="pos">${brl(resta)}</b> esta semana.`:`A semana passou <b class="neg">${brl(-resta)}</b> do combinado.`}</div>
@@ -2052,7 +2052,7 @@ function rFam(){ const F=PREV?familiaPayload():FAM; if(!F) return; const sc=F.se
   $('#pdAdd').onclick=async()=>{ const n=await perguntar('Nome da dívida (ex.: Cartão Nubank, Empréstimo banco):',''); if(!n) return; const v=num((await perguntar('Quanto paga por mês:','0,00'))||'0'); const f=await perguntar('Quantas parcelas faltam? (deixe vazio se não souber)','','number');
     P.dividas=[...(P.dividas||[]),{id:uid(),nome:String(n).slice(0,60),tipo:/cart/i.test(n)?'Cartão de crédito':/empr/i.test(n)?'Empréstimo':'Outro',valor:Math.abs(v)||0,faltam:f?Math.max(0,+f):null}]; reF(); await salvarPet(); toast('Dívida criada ✓'); };
   document.querySelectorAll('[data-pdv]').forEach(i=>i.onchange=async()=>{ P.dividas[+i.dataset.pdv].valor=Math.abs(num(i.value))||0; reF(); await salvarPet(); });
-  document.querySelectorAll('[data-pdf]').forEach(i=>i.onchange=async()=>{ P.dividas[+i.dataset.pdf].faltam=i.value?Math.max(0,+i.value):null; await salvarPet(); });
+  document.querySelectorAll('[data-pdf]').forEach(i=>i.onchange=async()=>{ P.dividas[+i.dataset.pdf].faltam=i.value?Math.max(0,+i.value):null; reF(); await salvarPet(); });
   document.querySelectorAll('[data-pdt]').forEach(i=>i.onchange=async()=>{ P.dividas[+i.dataset.pdt].tipo=i.value; await salvarPet(); });
   document.querySelectorAll('[data-pdx]').forEach(b=>b.onclick=async()=>{ const it=P.dividas[+b.dataset.pdx]; if(!await confirmar(`Apagar "${it.nome}"?`,'Apagar','Cancelar')) return; P.dividas.splice(+b.dataset.pdx,1); reF(); await salvarPet(); });
   ligaRecebe(P,async()=>{ reF(); await salvarPet(); });
