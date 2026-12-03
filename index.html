@@ -499,7 +499,7 @@ function ouvirRemoto(){ if(!REF||unsubSnap) return;
     if(b.salt!==b64(SALT)){ toast('A senha foi trocada em outro aparelho'); bloquear(); return; }
     try{ const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(b.iv)},CK,unb64(b.data)); S=JSON.parse(new TextDecoder().decode(pt)); migrar(); lastApplied=b.updatedAt; lsSet(JSON.stringify(b)); render(); toast('Atualizado com o outro aparelho'); }catch(_){} },
     ()=>{ unsubSnap=null; SYNC='erro'; updFoot(); }); }
-const VERSAO='6.66';
+const VERSAO='6.67';
 function updFoot(){ const f=$('#footInfo'); if(f&&S) f.innerHTML=`${MODO==='manu'?'👀 Visualização da Manu':SYNC==='pc'?'💾 Salvo neste computador (com cópia automática)':SYNC==='on'?'🔄 Sincronizado entre aparelhos':SYNC==='erro'?'⚠ Sem conexão — salvo neste aparelho':'Dados só neste aparelho'}<br>Último backup: ${S.lastBackup?dBR(S.lastBackup):'nunca'}<br><span style="opacity:.7">Semear v${VERSAO}</span>`; }
 async function setPassword(pw){ SALT = crypto.getRandomValues(new Uint8Array(16)); CK = await deriveKey(pw, SALT); }
 
@@ -2207,6 +2207,10 @@ function vAgressiva(){ const c=agCfg(); const r=simAgressiva(c); const sn=r.sn;
   const k=v=>v>=1000?('R$ '+(v/1000).toFixed(1).replace('.',',')+' mil'):brl(v);
   const acao=g=>g.quitou&&g.n>=g.restavam?'quitar tudo':g.n?`adiantar ${g.n} última${g.n>1?'s':''} parcela${g.n>1?'s':''}${g.parcial>0.5?' + parte de outra':''}`:'adiantar parte de 1 parcela';
   const chips=r.rows.map(x=>`<div class="ag-m ${x.naoCobre>0.5?'bad':''}"><div class="row" style="justify-content:space-between;gap:6px"><b style="font-size:15px">${MESL[+x.ym.slice(5)-1]}/${x.ym.slice(2,4)}</b><label class="small row" style="gap:3px" title="Quanto de bênção você espera neste mês (0 = não vem)">✨<input class="mini" data-agbm="${x.ym}" value="${x.vB?String(Math.round(x.vB)):'0'}" style="width:70px;${x.vB?'':'color:var(--bad)'}"></label></div>
+      ${x.vB>0.5?(()=>{ const pp=v=>Math.round(v/x.vB*100); const dv=x.grp.reduce((a,g)=>a+g.pv,0); const parts=[['🏠 fechar o mês',x.cobre,'#9C6B61'],['⏪ atrasados',x.vPend,'#B9776B'],['🔒 guardar',x.guardou,'#C9A98F'],['🎉 festa',x.vComp,'#DDB7AC'],['💳 dívidas',dv,'#B98E83'],['🌿 usar no mês',x.vF,'#999B85'],['🛟 reserva',x.vC,'#6F7A5C'],['⭐ sonho',x.vS,'#C9C2A8']].filter(q=>q[1]>0.5&&q[1]/x.vB>=0.005);
+        return `<div style="display:flex;height:12px;border-radius:6px;overflow:hidden;margin:6px 0 4px">${parts.map(q=>`<div title="${q[0]} ${pp(q[1])}%" style="width:${q[1]/x.vB*100}%;background:${q[2]}"></div>`).join('')}</div>
+        <div class="small" style="line-height:1.5;margin-bottom:4px">${parts.map(q=>`<span style="white-space:nowrap"><i style="display:inline-block;width:8px;height:8px;border-radius:2px;background:${q[2]}"></i> ${q[0]} <b>${pp(q[1])}%</b></span>`).join(' · ')}</div>
+        ${dv>0.5?`<div style="background:#F3E6E1;border-radius:8px;padding:4px 8px;margin-bottom:4px">💳 <b>Para pagamento das dívidas: ${brl(dv)} (${pp(dv)}%)</b></div>`:''}`; })():''}
       <span>🏠 ${x.falta>0.5?`1º fechar o mês: <b>${brl(x.cobre)}</b><br><i class="small">o salário não dá para tudo; essa parte ${x.doGuard>0.5?'sai do que foi guardado':'fica na conta para pagar as contas'}</i>${x.naoCobre>0.5?` <i class="neg">ainda faltam ${k(x.naoCobre)} → usar a reserva</i>`:''}`:'1º fechar o mês: <b class="pos">não precisa</b>, o salário paga tudo ✓'}</span>
       ${x.vPend>0.5?`<span>⏪ 2º o que não deu para pagar: <b>${brl(x.vPend)}</b><br><i class="small">${x.pendL.slice(0,5).map(p=>esc(p.nome.split(' — ')[0])).join(', ')}${x.pendL.length>5?'…':''}</i></span>`:''}
       ${x.guardou>0.5?`<span>🔒 guardar <b>${k(x.guardou)}</b> para o mês sem bênção</span>`:''}
