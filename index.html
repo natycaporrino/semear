@@ -498,7 +498,7 @@ function ouvirRemoto(){ if(!REF||unsubSnap) return;
     if(b.salt!==b64(SALT)){ toast('A senha foi trocada em outro aparelho'); bloquear(); return; }
     try{ const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(b.iv)},CK,unb64(b.data)); S=JSON.parse(new TextDecoder().decode(pt)); migrar(); lastApplied=b.updatedAt; lsSet(JSON.stringify(b)); render(); toast('Atualizado com o outro aparelho'); }catch(_){} },
     ()=>{ unsubSnap=null; SYNC='erro'; updFoot(); }); }
-const VERSAO='6.63';
+const VERSAO='6.64';
 function updFoot(){ const f=$('#footInfo'); if(f&&S) f.innerHTML=`${MODO==='manu'?'👀 Visualização da Manu':SYNC==='pc'?'💾 Salvo neste computador (com cópia automática)':SYNC==='on'?'🔄 Sincronizado entre aparelhos':SYNC==='erro'?'⚠ Sem conexão — salvo neste aparelho':'Dados só neste aparelho'}<br>Último backup: ${S.lastBackup?dBR(S.lastBackup):'nunca'}<br><span style="opacity:.7">Semear v${VERSAO}</span>`; }
 async function setPassword(pw){ SALT = crypto.getRandomValues(new Uint8Array(16)); CK = await deriveKey(pw, SALT); }
 
@@ -1754,14 +1754,28 @@ function barraSalarioHTML(compacto){ const n=numerosMes(); const sai=n.dv+n.fx+n
     <div style="position:absolute;top:-6px;bottom:-6px;left:${salMark}%;border-left:3px dashed var(--h1)" title="até aqui o salário cobre"></div></div>
     <div class="row small" style="justify-content:space-between;margin-top:8px;flex-wrap:wrap;gap:6px"><span>┆ até a linha tracejada: <b>salário ${brl(n.sal)}</b></span><span>depois dela: <b>bênção ${brl(n.ben)}</b></span><span class="${sob<0?'neg':'pos'}"><b>${sob<0?'falta':'sobra'} ${brl(Math.abs(sob))}</b> no mês</span></div>
     <div class="grid" style="grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px">${[['⛓ Dívidas',n.dv,'#9C6B61'],['🏠 Fixas',n.fx,'#B98E83'],['🛒 Dia a dia',n.dia,'#999B85']].map(([t,v,c])=>`<div style="border-left:5px solid ${c};padding-left:8px"><div class="small muted">${t}</div><b>${brl(v)}</b> <span class="small muted">${n.sal?Math.round(v/n.sal*100)+'% do salário':''}</span></div>`).join('')}</div>`; }
+function realAteFim(){ const cy=cicloOf(hoje()); const o=S.config.incluirBencaos; let v; try{ S.config.incluirBencaos=true; v=vaiDar(cy); }finally{ S.config.incluirBencaos=o; }
+  const ben=v.receber.filter(x=>/Bên/.test(x.nome)).reduce((a,x)=>a+x.valor,0); const tAt=v.atras.filter(x=>!v.guard.includes(x)).reduce((a,x)=>a+x.valor,0);
+  const pagar=v.tP+v.tE; const res=v.saldo+v.tR-pagar-v.dd; const {fim}=semanasDoCiclo(cy);
+  return {fim,saldo:v.saldo,receber:v.tR,ben,outros:v.tR-ben,pagar,tAt,nAt:v.atras.length,dd:v.dd,res,semBen:res-ben}; }
+function realHTML(){ const r=realAteFim(); const f=dBR(r.fim).slice(0,5);
+  return `<div style="margin-top:14px;padding:14px 16px;border-radius:14px;background:${r.res<0?'#F6E4E4':'#E7E8DF'}">
+    <div style="font-size:16px;margin-bottom:6px">📅 <b>De verdade, até ${f}</b> (o que já está na conta, o que ainda entra e o que ainda falta pagar):</div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;font-size:15px">
+      <span>🏦 na conta <b>${brl(r.saldo)}</b></span><span>+</span>
+      <span>💰 ainda entra <b>${brl(r.receber)}</b>${r.ben?` <span class="small muted">(bênção ${brl(r.ben)}${r.outros>0.5?' + '+brl(r.outros):''})</span>`:''}</span><span>−</span>
+      <span>📋 falta pagar <b>${brl(r.pagar)}</b>${r.nAt?` <span class="small muted">(inclui ${brl(r.tAt)} atrasadas)</span>`:''}</span>
+      ${r.dd>0.5?`<span>−</span><span>🛒 separar dia a dia <b>${brl(r.dd)}</b></span>`:''}<span>=</span>
+      <b style="font-size:20px;color:${r.res<0?'var(--bad)':'var(--pos,#5E6F4A)'}">${r.res<0?'falta':'sobra'} ${brl(Math.abs(r.res))}</b></div>
+    <div class="small muted" style="margin-top:6px">${r.ben?`Sem a bênção: ${r.semBen<0?'faltariam':'sobrariam'} ${brl(Math.abs(r.semBen))}. `:''}As contas e a bênção vêm da aba Contas a pagar — se algo já foi pago, marque lá que este número muda.</div></div>`; }
 function distribuicaoHTML(){ const n=numerosMes(); if(!n.sal) return barraSalarioHTML(true); const sai=n.dv+n.fx+n.dia; const ent=n.sal+(n.ben||0); const sob=ent-sai; const base=Math.max(ent,sai)||1; const pc=v=>Math.round(v/base*100);
   let off=0; const arc=(v,c)=>{ if(v<=0) return ''; const L=v/base*100; const r=`<circle cx="21" cy="21" r="15.9" fill="none" stroke="${c}" stroke-width="6" stroke-dasharray="${L} ${100-L}" stroke-dashoffset="${25-off}"/>`; off+=L; return r; };
   const rosca=`<svg width="200" height="200" viewBox="0 0 42 42" style="flex:none"><circle cx="21" cy="21" r="15.9" fill="none" stroke="var(--soft)" stroke-width="6"/>${arc(n.dv,'#9C6B61')}${arc(n.fx,'#B98E83')}${arc(n.dia,'#999B85')}${arc(sob,'#6F7A5C')}<text x="21" y="20" text-anchor="middle" font-size="3.4" font-weight="700" fill="#7E544C">${brl(ent).replace(/,\d\d$/,'')}</text><text x="21" y="24.5" text-anchor="middle" font-size="2.5" fill="#9A8780">entra no mês</text></svg>`;
   const k=(v,p,t,cor)=>`<div style="flex:1;min-width:170px;border-radius:14px;padding:14px;background:${cor};color:#fff"><div style="font-size:24px;font-weight:800">${v}</div><div style="font-size:13px;opacity:.95"><b>${p}</b> ${t}</div></div>`;
   return `<div style="display:flex;gap:22px;align-items:center;flex-wrap:wrap">${rosca}<div style="flex:1;min-width:320px">
-    <div style="font-size:17px;margin-bottom:10px">Entra no mês <b>${brl(ent)}</b>${n.ben?` <span class="small muted">(salário ${brl(n.sal)} + bênção ${brl(n.ben)})</span>`:''}. Para onde vai:</div>
-    <div style="display:flex;gap:10px;flex-wrap:wrap">${k(brl(n.dv),pc(n.dv)+'%','dívidas','#9C6B61')}${k(brl(n.fx),pc(n.fx)+'%','contas fixas','#B98E83')}${k(brl(n.dia),pc(n.dia)+'%','dia a dia','#999B85')}${sob<0?k('− '+brl(-sob),'','falta no mês','#A64B5B'):k(brl(sob),pc(sob)+'%','✅ sobra no mês','#6F7A5C')}</div>
-    <div class="small muted" style="margin-top:10px">${n.ben&&sai>n.sal?`Só com o salário faltariam ${brl(sai-n.sal)} — a bênção cobre${sob>=0?' e ainda sobra':''}. `:''}🏦 Na conta agora: <b>${brl(S.saldo?.valor||0)}</b>${S.saldo?.em?` (atualizado ${dBR(S.saldo.em).slice(0,5)})`:''} · 🐷 caixinha do dia a dia: <b>${brl(S.caixaDia?.valor||0)}</b></div></div></div>`; }
+    <div style="font-size:17px;margin-bottom:10px"><b>Num mês normal</b> entra <b>${brl(ent)}</b>${n.ben?` <span class="small muted">(salário ${brl(n.sal)} + bênção ${brl(n.ben)})</span>`:''}. É o plano — para onde vai:</div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap">${k(brl(n.dv),pc(n.dv)+'%','dívidas','#9C6B61')}${k(brl(n.fx),pc(n.fx)+'%','contas fixas','#B98E83')}${k(brl(n.dia),pc(n.dia)+'%','dia a dia','#999B85')}${sob<0?k('− '+brl(-sob),'','falta no mês','#A64B5B'):k(brl(sob),pc(sob)+'%','sobraria num mês normal (sem atrasos)','#8E9580')}</div>
+    <div class="small muted" style="margin-top:8px">${n.ben&&sai>n.sal?`Só com o salário faltariam ${brl(sai-n.sal)} por mês. `:''}🐷 caixinha do dia a dia: <b>${brl(S.caixaDia?.valor||0)}</b></div></div></div>${(()=>{ try{ return realHTML(); }catch(_){ return ''; } })()}`; }
 function vSeparado(){ const cy=cicloOf(hoje()); const ci=carroInfo(); const m=divDoMes(cy);
   const ativas=S.dividas.filter(d=>pend(d).length);
   const dv=ativas.map(d=>{ const ps=pend(d), tp=totalParc(d), ult=[...d.parcelas].sort((a,b)=>b.venc.localeCompare(a.venc))[0]; const noMes=m.itens.find(x=>x.d.id===d.id);
@@ -2011,7 +2025,7 @@ function pizzaMini(tit,ent,sai,semSobra){ const t=ent+sai; const R=60; const pc=
 function pizzaNat(){ const n=numerosMes(); const P=petC(); const pE=+P?.renda||0, pS=P?petTotal(P)+petDiv(P):0; const nE=n.sal+(n.ben||0), nS=n.dv+n.fx+n.dia;
   return pizzaES(nE,nS,pE,pS,`você: salário${n.ben?' + bênção':''} × dívidas, contas e dia a dia · ele: contas e parcelas`,true); }
 function pizzaES(nE,nS,pE,pS,sub,tudo){ const sg=t=>`<div style="align-self:center;font-size:26px;color:var(--muted)">${t}</div>`;
-  return `<div class="card" style="margin-bottom:14px"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:6px"><h2 style="margin:0">🏡 Entrou × Saiu</h2><span class="small muted">${sub||'contas e parcelas do mês'} · verde = entrou · rosa = saiu</span></div>
+  return `<div class="card" style="margin-bottom:14px"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:6px"><h2 style="margin:0">🏡 Entrou × Saiu${tudo?' <span class="small muted" style="font-weight:400">· num mês normal (plano, sem atrasos)</span>':''}</h2><span class="small muted">${sub||'contas e parcelas do mês'} · verde = entrou · rosa = saiu</span></div>
    <div style="display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap;margin-top:8px">${pizzaMini('👩 Nat',nE,nS,!tudo)}${sg('+')}${pizzaMini('👨 Peterson',pE,pS)}${sg('=')}${pizzaMini('🏡 Juntos',nE+pE,nS+pS,!tudo)}</div></div>`; }
 function rFam(){ const F=PREV?familiaPayload():FAM; if(!F) return; const sc=F.semana; const pend=new Set(FAMPEND); const ym=F.ciclo.ini.slice(0,7);
   const P=PREV?(petC()||(S.peterson={renda:null,itens:[]})):(PETC||={itens:[]}); const ord=F.contas.slice().sort((a,b)=>a.eff<b.eff?-1:a.eff>b.eff?1:0);
