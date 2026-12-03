@@ -499,7 +499,7 @@ function ouvirRemoto(){ if(!REF||unsubSnap) return;
     if(b.salt!==b64(SALT)){ toast('A senha foi trocada em outro aparelho'); bloquear(); return; }
     try{ const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(b.iv)},CK,unb64(b.data)); S=JSON.parse(new TextDecoder().decode(pt)); migrar(); lastApplied=b.updatedAt; lsSet(JSON.stringify(b)); render(); toast('Atualizado com o outro aparelho'); }catch(_){} },
     ()=>{ unsubSnap=null; SYNC='erro'; updFoot(); }); }
-const VERSAO='6.69';
+const VERSAO='6.70';
 function updFoot(){ const f=$('#footInfo'); if(f&&S) f.innerHTML=`${MODO==='manu'?'👀 Visualização da Manu':SYNC==='pc'?'💾 Salvo neste computador (com cópia automática)':SYNC==='on'?'🔄 Sincronizado entre aparelhos':SYNC==='erro'?'⚠ Sem conexão — salvo neste aparelho':'Dados só neste aparelho'}<br>Último backup: ${S.lastBackup?dBR(S.lastBackup):'nunca'}<br><span style="opacity:.7">Semear v${VERSAO}</span>`; }
 async function setPassword(pw){ SALT = crypto.getRandomValues(new Uint8Array(16)); CK = await deriveKey(pw, SALT); }
 
@@ -1310,7 +1310,7 @@ function vaiDar(cy){ const h=hoje(); const {its}=itensCiclo(cy); const real=its.
   const todos=[...real.filter(x=>x.g!=='in'&&x.st!=='pago'),...atras]; const guard=todos.filter(x=>x.key&&jaGuard(x.key)); const espera=todos.filter(x=>x.key&&!jaGuard(x.key)&&esperaBen(x.key));
   const receber=real.filter(x=>x.g==='in'&&x.st==='pend'), pagar=todos.filter(x=>!espera.includes(x)&&!guard.includes(x));
   const sum=a=>a.reduce((s,x)=>s+x.valor,0); const dd=faltaCaixinha(cy);
-  const res=S.saldo.valor+sum(receber)-sum(pagar)-dd; return {saldo:S.saldo.valor,receber,pagar,atras,espera,tE:sum(espera),guard,tG:sum(guard),dd,res,tR:sum(receber),tP:sum(pagar)}; }
+  const cb=contaBen(); const res=S.saldo.valor+sum(receber)-sum(pagar)-dd-(cb?sum(espera):0); return {cb,saldo:S.saldo.valor,receber,pagar,atras,espera,tE:sum(espera),guard,tG:sum(guard),dd,res,tR:sum(receber),tP:sum(pagar)}; }
 function cardVaiDar(cy){ const v=vaiDar(cy); const {fim}=semanasDoCiclo(cy); const ok=v.res>=-0.5;
   return `<div class="card" style="margin-bottom:14px;border:2px solid ${ok?'var(--verde)':'var(--bad)'}">
     <div class="row" style="justify-content:space-between;gap:10px;flex-wrap:wrap"><h2 style="margin:0">${ok?'✅':'⚠'} O dinheiro dá até ${dBR(fim).slice(0,5)}?</h2>
@@ -1318,12 +1318,12 @@ function cardVaiDar(cy){ const v=vaiDar(cy); const {fim}=semanasDoCiclo(cy); con
     <div class="vd-row">
       <div><div class="small muted">💳 Na conta hoje</div><b>${brl(v.saldo)}</b><div class="small"><a href="#" id="ajSaldo2">corrigir</a></div></div><span class="vd-op">+</span>
       <div><div class="small muted">💰 Ainda vai receber</div><b class="pos">${brl(v.tR)}</b><div class="small muted">${v.receber.map(x=>esc(x.nome)+' '+dBR(x.eff).slice(0,5)).join(' · ')||'nada'}${v.receber.some(x=>/Bên/.test(x.nome))?' · <a href="#" data-bdt="1">mudar data da bênção</a>':''}</div></div><span class="vd-op">−</span>
-      <div><div class="small muted">📋 Contas a pagar no mês</div><b>${brl(v.tP)}</b><div class="small muted">${v.pagar.length} contas${v.atras.length?` · <span class="neg">${v.atras.length} atrasadas de meses anteriores (${brl(v.atras.reduce((s,x)=>s+x.valor,0))}) <a href="#" class="verAtras">ver e marcar as que já paguei</a></span>`:''} · inclui as adiadas para este mês</div></div><span class="vd-op">−</span>
+      <div><div class="small muted">📋 Contas a pagar no mês</div><b>${brl(v.tP+(v.cb?v.tE:0))}</b><div class="small muted">${v.pagar.length+(v.cb?v.espera.length:0)} contas${v.atras.length?` · <span class="neg">${v.atras.length} atrasadas de meses anteriores (${brl(v.atras.reduce((s,x)=>s+x.valor,0))}) <a href="#" class="verAtras">ver e marcar as que já paguei</a></span>`:''} · inclui as adiadas para este mês</div></div><span class="vd-op">−</span>
       <div><div class="small muted">🛒 Falta separar p/ dia a dia</div><b>${brl(v.dd)}</b><div class="small muted">${v.dd>0.5?'caixinha da semana':'já separado ✓'}</div></div><span class="vd-op">=</span>
       <div class="vd-res ${ok?'ok':'bad'}"><div class="small">${ok?'Sobra':'Falta'}</div><b>${brl(Math.abs(v.res))}</b></div>
     </div>
     ${v.guard.length?`<p class="small" style="margin:8px 0 0;color:#C0610F">💰 <b>${v.guard.length} conta(s) com o dinheiro já guardado: ${brl(v.tG)}</b> — não entram nesta conta.</p>`:''}
-    ${v.espera.length?`<p class="small" style="margin:8px 0 0;color:var(--brand)">✨ <b>${v.espera.length} conta(s) esperando a bênção: ${brl(v.tE)}</b> — não entram nesta conta; quando a bênção cair, ficam marcadas "pague agora".</p>`:''}
+    ${v.espera.length?`<p class="small" style="margin:8px 0 0;color:var(--brand)">✨ <b>${v.espera.length} conta(s) esperando a bênção: ${brl(v.tE)}</b> — ${v.cb?'já estão somadas acima (pagas com a bênção)':'não entram nesta conta'}; quando a bênção cair, ficam marcadas "pague agora".</p>`:''}
     <p class="small muted" style="margin:8px 0 0">${contaBen()?'✨ A bênção prevista está entrando na conta.':'✨ A bênção <b>não</b> está entrando na conta: só o que é certo. Marque acima se quiser contar com ela.'} Este mesmo cálculo aparece em Hoje, em Mês e em Contas a pagar.</p></div>`; }
 function cardResumoMes(ag){ const h=hoje(); const sal=ag.find(x=>x.k==='in'&&!x.ben); if(!sal) return '';
   const lim=sal.data; const its=ag.filter(x=>x.k!=='in'&&x.k!=='reserva'&&x.data<lim&&x.st);
@@ -1770,7 +1770,7 @@ function realHTML(){ const r=realAteFim(); const f=dBR(r.fim).slice(0,5);
       <b style="font-size:20px;color:${r.res<0?'var(--bad)':'var(--pos,#5E6F4A)'}">${r.res<0?'falta':'sobra'} ${brl(Math.abs(r.res))}</b></div>
     <div class="small muted" style="margin-top:6px">${r.ben?`Sem a bênção: ${r.semBen<0?'faltariam':'sobrariam'} ${brl(Math.abs(r.semBen))}. `:''}As contas e a bênção vêm da aba Contas a pagar — se algo já foi pago, marque lá que este número muda.</div>
     ${r.res>0.5&&r.ben?(()=>{ const c=agCfg(); const f=+c.pF||0; return `<div style="margin-top:8px;font-size:14px">➡ Essa sobra o <a href="#" data-ir="agressiva">Plano das bênçãos</a> divide assim: 🌿 <b>${brl(r.res*f/100)}</b> para usar no mês (${f}%) · 💳 <b>${brl(r.res*c.pD/100)}</b> alívio das dívidas (${c.pD}%) · 🛟 <b>${brl(r.res*c.pC/100)}</b> reserva (${c.pC}%)</div>`; })():''}</div>`; }
-function realMes(){ const cy=cicloOf(hoje()); const o=S.config.incluirBencaos; let v,its; try{ S.config.incluirBencaos=true; v=vaiDar(cy); its=itensCiclo(cy).its.filter(x=>!x.ghost); }finally{ S.config.incluirBencaos=o; }
+function realMes(){ const cy=cicloOf(hoje()); const o=S.config.incluirBencaos; let v,its; const g0=window._inReal; try{ window._inReal=true; S.config.incluirBencaos=true; v=vaiDar(cy); its=itensCiclo(cy).its.filter(x=>!x.ghost); }finally{ S.config.incluirBencaos=o; window._inReal=g0; }
   const {ini,fim}=semanasDoCiclo(cy); const sum=a=>a.reduce((t,x)=>t+(+x.valor||0),0);
   const rec=sum(its.filter(x=>x.g==='in'&&x.st==='pago')), aRec=v.tR; const benR=sum(its.filter(x=>x.g==='in'&&x.st==='pago'&&/Bên/.test(x.nome))), benP=sum(v.receber.filter(x=>/Bên/.test(x.nome)));
   const pagos=its.filter(x=>x.g!=='in'&&x.st==='pago'); const falta=[...v.pagar,...v.espera];
@@ -2188,6 +2188,7 @@ function simAgressiva(c, meses=24){
     else { doGuard=Math.min(falta,guard); guard-=doGuard; cobre=doGuard; resto=0; }
     const semDiv=!ds.some(x=>x.ps.length);
     let bud=resto; const compsMes=[]; compsRem.forEach(o=>{ if(o.rem<=0.5||bud<=0.5) return; const v=Math.min(o.rem,bud); o.rem-=v; bud-=v; compsMes.push({c:o.c,v}); }); const vComp=resto-bud; resto=bud;
+    let ajReal=0; if(k===0&&vB>0&&!jaVeio&&!window._inReal&&!c.semReal){ try{ const rE=Math.max(0,realMes().est); const r0=resto; if(rE<r0-0.5){ ajReal=r0-rE; resto=rE; } }catch(_){} }
     const vF=resto*(+c.pF||0)/100; let vD=semDiv?0:resto*c.pD/100, vS=resto*c.pS/100, vC=resto*c.pC/100;
     let cash=vD; const uso={}; const plano=[]; const grp={};
     while(cash>0.5){ const live=ds.filter(x=>x.ps.length&&!(c.naoAnt||[]).includes(x.d.id)); if(!live.length) break;
@@ -2201,7 +2202,7 @@ function simAgressiva(c, meses=24){
     const acabou=ds.filter(x=>!x.fim&&x.ps.every(p=>ymOf(p.venc)<=ym)).map(x=>{ x.fim=ym; return x.d; });
     if(!livre && ds.every(x=>x.fim)) livre=ym;
     const prox=ymAdd(ym,1); const parcProx=ds.reduce((s,x)=>s+x.ps.filter(p=>ymOf(p.venc)===prox).reduce((a,p)=>a+p.valor,0),0);
-    rows.push({ym,vB,vPend,pendL:vPend>0.5?pendL:[],guardou,doGuard,falta,cobre,naoCobre:falta-cobre,vComp,compsMes,vD,vS,vC,vF,uso,plano,grp:Object.values(grp),acabou,parcProx,gS:sn?Math.min(gS,sn.meta):0,gC});
+    rows.push({ym,vB,vPend,pendL:vPend>0.5?pendL:[],guardou,doGuard,falta,cobre,naoCobre:falta-cobre,vComp,compsMes,vD,vS,vC,vF,ajReal,uso,plano,grp:Object.values(grp),acabou,parcProx,gS:sn?Math.min(gS,sn.meta):0,gC});
     if(livre && !compsRem.some(o=>o.rem>0.5)) break; }
   return {rows,livre,juros,totDiv,fivMes,sn}; }
 function cardEmergencia(c){
@@ -2227,8 +2228,8 @@ function vAgressiva(){ const c=agCfg(); const r=simAgressiva(c); const sn=r.sn;
   const somaP=c.pD+c.pC+(+c.pF||0); const mes0=r.rows[0]; const ruins=r.rows.filter(x=>x.naoCobre>0.5);
   const k=v=>v>=1000?('R$ '+(v/1000).toFixed(1).replace('.',',')+' mil'):brl(v);
   const acao=g=>g.quitou&&g.n>=g.restavam?'quitar tudo':g.n?`adiantar ${g.n} última${g.n>1?'s':''} parcela${g.n>1?'s':''}${g.parcial>0.5?' + parte de outra':''}`:'adiantar parte de 1 parcela';
-  const chips=r.rows.map(x=>`<div class="ag-m ${x.naoCobre>0.5?'bad':''}"><div class="row" style="justify-content:space-between;gap:6px"><b style="font-size:15px">${MESL[+x.ym.slice(5)-1]}/${x.ym.slice(2,4)}</b><label class="small row" style="gap:3px" title="Quanto de bênção você espera neste mês (0 = não vem)">✨<input class="mini" data-agbm="${x.ym}" value="${x.vB?String(Math.round(x.vB)):'0'}" style="width:70px;${x.vB?'':'color:var(--bad)'}"></label></div>
-      ${x.vB>0.5?(()=>{ const dv=x.grp.reduce((a,g)=>a+g.pv,0); const sobra=x.vB-x.cobre-x.vPend-x.guardou-x.vComp;
+  const chips=r.rows.map(x=>`<div class="ag-m ${x.naoCobre>0.5?'bad':''}"><div class="row" style="justify-content:space-between;gap:6px"><span><b style="font-size:15px">${MESL[+x.ym.slice(5)-1]}/${x.ym.slice(2,4)}</b>${x.vB>0.5?(()=>{ const sb=Math.max(0,x.vB-x.cobre-x.vPend-x.guardou-x.vComp-(x.ajReal||0)); return `<div class="small" style="color:#5E6F4A">🌱 sobram <b>${brl(sb)}</b> da bênção</div>`; })():''}</span><label class="small row" style="gap:3px" title="Quanto de bênção você espera neste mês (0 = não vem)"><span class="muted">bênção</span><input class="mini" data-agbm="${x.ym}" value="${x.vB?String(Math.round(x.vB)):'0'}" style="width:70px;${x.vB?'':'color:var(--bad)'}"></label></div>
+      ${x.vB>0.5?(()=>{ const dv=x.grp.reduce((a,g)=>a+g.pv,0); const sobra=x.vB-x.cobre-x.vPend-x.guardou-x.vComp-(x.ajReal||0);
         const ln=(sig,t,v,b,extra)=>`<tr><td style="width:14px;color:var(--muted)">${sig}</td><td>${t}${extra?`<div class="small muted">${extra}</div>`:''}</td><td class="n" style="white-space:nowrap">${b?'<b>':''}${brl(v)}${b?'</b>':''}</td></tr>`;
         const pc=(t,pct,v,cor,extra)=>`<tr><td></td><td><span style="display:inline-block;min-width:34px;text-align:center;border-radius:6px;padding:0 4px;background:${cor};color:#fff;font-weight:700;font-size:12px">${pct}%</span> ${t}${extra?`<div class="small muted">${extra}</div>`:''}</td><td class="n" style="white-space:nowrap"><b>${brl(v)}</b></td></tr>`;
         return `<table class="small" style="width:100%;margin-top:6px;border-collapse:collapse">
@@ -2237,7 +2238,8 @@ function vAgressiva(){ const c=agCfg(); const r=simAgressiva(c); const sn=r.sn;
           ${x.vPend>0.5?ln('−','⏪ Atrasados',x.vPend,false,x.pendL.slice(0,4).map(p=>esc(p.nome.split(' — ')[0])).join(', ')+(x.pendL.length>4?'…':'')):''}
           ${x.guardou>0.5?ln('−','🔒 Guardar p/ mês sem bênção',x.guardou):''}
           ${x.compsMes.map(o=>ln('−','🎉 '+esc(o.c.nome),o.v)).join('')}
-          <tr style="border-top:2px solid var(--line)"><td>=</td><td><b>Sobra para dividir</b></td><td class="n"><b>${brl(Math.max(0,sobra))}</b></td></tr>
+          ${x.ajReal>0.5?ln('−','📋 Outras contas reais deste mês',x.ajReal,false,'o que mais falta pagar até o fim do mês (Contas a pagar)'):''}
+          <tr style="border-top:2px solid var(--line);background:#EEF0E6"><td>=</td><td><b>🌱 Sobra da bênção</b><div class="small muted">só isto é dividido pelas %</div></td><td class="n"><b style="font-size:15px">${brl(Math.max(0,sobra))}</b></td></tr>
           ${sobra>0.5?`${pc('🌿 usar no mês',+c.pF||0,x.vF,'#999B85')}
           ${pc('💳 dívidas',c.pD,dv,'#9C6B61',x.grp.map(g=>`${esc(nomeD(g.did))}: ${g.quitou&&g.n>=g.restavam?'quitar':'adiantar'} ${brl(g.pv)}${g.nom-g.pv>0.5?` <span class="pos">(−${brl(g.nom-g.pv)})</span>`:''}`).join('<br>'))}
           ${pc('🛟 reserva',c.pC,x.vC,'#6F7A5C')}
