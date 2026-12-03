@@ -498,7 +498,7 @@ function ouvirRemoto(){ if(!REF||unsubSnap) return;
     if(b.salt!==b64(SALT)){ toast('A senha foi trocada em outro aparelho'); bloquear(); return; }
     try{ const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(b.iv)},CK,unb64(b.data)); S=JSON.parse(new TextDecoder().decode(pt)); migrar(); lastApplied=b.updatedAt; lsSet(JSON.stringify(b)); render(); toast('Atualizado com o outro aparelho'); }catch(_){} },
     ()=>{ unsubSnap=null; SYNC='erro'; updFoot(); }); }
-const VERSAO='6.61';
+const VERSAO='6.62';
 function updFoot(){ const f=$('#footInfo'); if(f&&S) f.innerHTML=`${MODO==='manu'?'👀 Visualização da Manu':SYNC==='pc'?'💾 Salvo neste computador (com cópia automática)':SYNC==='on'?'🔄 Sincronizado entre aparelhos':SYNC==='erro'?'⚠ Sem conexão — salvo neste aparelho':'Dados só neste aparelho'}<br>Último backup: ${S.lastBackup?dBR(S.lastBackup):'nunca'}<br><span style="opacity:.7">Semear v${VERSAO}</span>`; }
 async function setPassword(pw){ SALT = crypto.getRandomValues(new Uint8Array(16)); CK = await deriveKey(pw, SALT); }
 
@@ -1691,7 +1691,7 @@ function familiaPayload(){ const h=hoje(), cy=cicloOf(h); const {ini,fim}=semana
   const G={carro:0,cart:0,emp:0,acordo:0}; dm.itens.forEach(x=>{ G[grupoDiv(x.d)]+=x.valor; }); G.carro=dm.car||0;
   let reg=0; try{ reg=vaiDar(cy).atras.filter(x=>x.g==='div').reduce((s,x)=>s+x.valor,0); }catch(_){}
   const grupos=[['🚗 Financiamento do carro',G.carro],['💳 Cartões (parcelas e faturas)',G.cart],['🤝 Empréstimos',G.emp],['📝 Acordos e renegociações',G.acordo],['🕊 Pendências para regularizar',reg]].filter(g=>g[1]>0.5).map(([n,v])=>({n,v:Math.round(v*100)/100}));
-  return {v:2,gerado:Date.now(),ciclo:{ini,fim},pro:Math.round(entraMes(cy)*100)/100,dividas:[],grupos,nDiv:divs.length,totDiv:Math.round(dm.total*100)/100,semana:verSem?sc:null,gastos:verGas?gastos:[],caixaNat:Math.round((S.caixaDia?.valor||0)*100)/100,cats:famCats(),
+  return {v:2,gerado:Date.now(),ciclo:{ini,fim},pro:Math.round(entraMes(cy)*100)/100,dividas:[],grupos,nDiv:divs.length,totDiv:Math.round(dm.total*100)/100,semana:verSem?sc:null,gastos:verGas?gastos:[],caixaNat:Math.round((S.caixaDia?.valor||0)*100)/100,cxMov:(S.movimentos||[]).filter(m=>/^\[caixinha\]/.test(m.desc||'')&&m.data>=ini&&m.data<=fim).map(m=>({data:m.data,desc:(m.desc||'').replace(/^\[caixinha\]\s*/,''),valor:m.valor})),cats:famCats(),
     contas:its.map(x=>({key:x.key||'',g:x.g,nome:x.nome,obs:x.obs||'',valor:Math.round(x.valor*100)/100,eff:x.eff,st:x.st,quando:x.quando||null}))}; }
 let pubTimer=null;
 let famLocTimer=null;
@@ -2061,10 +2061,12 @@ function rFam(){ const F=PREV?familiaPayload():FAM; if(!F) return; const sc=F.se
   
   ${(()=>{ const meus=(F.gastos||[]).filter(g=>g.por).reduce((a,g)=>a+g.valor,0); const sob=renda-petCasa-petD; const livre=sob-meus;
     const cxN=F.caixaNat||0; const gN=(F.gastos||[]).filter(g=>!g.por).reduce((a,g)=>a+g.valor,0);
+    const cxM=F.cxMov||[]; const cxE=cxM.filter(m=>m.valor>0).reduce((a,m)=>a+m.valor,0), cxS=-cxM.filter(m=>m.valor<0).reduce((a,m)=>a+m.valor,0);
+    const cxDet=`<details style="margin-top:6px"><summary class="small" style="cursor:pointer">🔎 ver o que entrou e saiu da caixinha${cxM.length?` (entrou ${brl(cxE)} · saiu ${brl(cxS)})`:''}</summary>${cxM.length?`<table class="small" style="margin-top:6px"><tbody>${cxM.map(m=>`<tr><td style="width:52px">${dBR(m.data).slice(0,5)}</td><td>${esc(m.desc)}</td><td class="n" style="color:${m.valor<0?'var(--bad)':'var(--h1)'}">${m.valor>0?'+':''}${brl(m.valor)}</td></tr>`).join('')}</tbody></table>`:'<p class="small muted">Nenhum movimento registrado na caixinha neste mês.</p>'}</details>`;
     const bloco=(cor,quem,v,linha1,linha2)=>`<div style="flex:1;min-width:240px;border-left:5px solid ${cor};padding:4px 0 4px 14px"><div class="small">${quem}</div><div style="font-size:26px;font-weight:700;color:${v<0?'var(--bad)':'var(--h1)'}">${brl(v)}</div><div class="small">${linha1}</div><div class="small muted">${linha2}</div></div>`;
     return `<div class="card" style="margin-bottom:14px;border:2px solid var(--verde)"><h2 style="margin-top:0">💰 Quanto cada um ainda tem para o dia a dia · até ${dBR(F.ciclo.fim).slice(0,5)}</h2>
     <div style="display:flex;gap:16px;flex-wrap:wrap">
-      ${bloco('#B98E83','👩 Nat',cxN,'na caixinha do dia a dia',`já gastou ${brl(gN)} no mês`)}
+      <div style="flex:1;min-width:240px">${bloco('#B98E83','👩 Nat',cxN,'na caixinha do dia a dia',`já gastou ${brl(gN)} no mês`)}${pv0?`<button class="btn ghost small" id="cxCorr" style="margin:6px 0 0 14px">✏️ Corrigir quanto tem na caixinha</button>`:''}<div style="padding-left:14px">${cxDet}</div></div>
       ${renda?bloco('#999B85','👨 Peterson',livre,'livre do que sobra (débito, pix, crédito)',`entra ${brl(renda)} − contas ${brl(petCasa)} − dívidas ${brl(petD)} − gastos ${brl(meus)}`):bloco('#999B85','👨 Peterson',0,'preencha quanto entra para ver','')}
     </div>
     <div class="small muted" style="margin-top:8px">Cada um gasta do seu: os gastos do Peterson não mexem na caixinha da Nat.</div></div>`; })()}
@@ -2081,6 +2083,7 @@ function rFam(){ const F=PREV?familiaPayload():FAM; if(!F) return; const sc=F.se
       <label class="small">Dia<br><input id="fDt" type="date" value="${hoje()}"></label>
       <button class="btn">Lançar</button></form></div>
   <p class="small muted">Marcou como pago ou lançou? A Nat recebe na hora.</p>`;
+  if($('#cxCorr')) $('#cxCorr').onclick=async()=>{ const r=await perguntar('Quanto tem na caixinha do dia a dia agora? (olhe no app do Nubank)', String(S.caixaDia?.valor||0).replace('.',',')); if(r===null) return; const v=num(r); movCx('Ajuste manual', v-(S.caixaDia?.valor||0)); S.caixaDia.cy=cicloOf(hoje()); save(); toast('Caixinha atualizada'); view='verPet'; render(); };
   document.querySelectorAll('.famSomar').forEach(c=>c.onchange=()=>{ try{ localStorage.setItem('famSomar',c.checked?'1':'0'); }catch(_){} if(pv0){ view='verPet'; render(); } else rFam(); });
   $('#abrirPet')&&($('#abrirPet').onclick=async()=>{ if(!S.config.acessos?.peterson?.senha){ toast('Crie primeiro a senha dele em Ajustes › Acessos'); return; } await famLocal(); window.open(location.pathname+'?como=peterson','_blank','width=1300,height=900'); });
   document.querySelectorAll('[data-fgq]').forEach(b=>b.onclick=()=>{ window._famGQ=b.dataset.fgq; if(pv0){ view='verPet'; render(); } else rFam(); });
