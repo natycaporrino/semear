@@ -22,11 +22,37 @@ async function responder(chat: string, text: string) {
     body: JSON.stringify({ chat_id: chat, text }),
   });
 }
-const AJUDA = "Mande o gasto assim:\n45,90 mercado\nou: mercado 45,90 pix\n\nFormas (opcional): caixinha, pix, débito, crédito, dinheiro.\nSem forma: Nat = caixinha · Peterson = débito.";
+const AJUDA = "Mande o gasto assim:\n45,90 mercado\nou: batom 45,90 pix pessoal\n\nFormas (opcional): caixinha, pix, débito, crédito, dinheiro.\nSem forma: Nat = caixinha · Peterson = débito.\n\nCategorias (opcional, no fim): alimentação, transporte, saúde, casa, theo, pessoal, lazer, compras, igreja, outros.";
 const FORMAS: [RegExp, string][] = [
   [/\bcaixinha\b/i, "Caixinha (dia a dia)"], [/\bpix\b/i, "Pix"], [/\bd[ée]bito\b/i, "Débito"],
   [/\bcr[ée]dito\b|\bcart[ãa]o\b/i, "Cartão de crédito"], [/\bdinheiro\b/i, "Dinheiro"],
 ];
+
+const CATS: [RegExp, string][] = [
+  [/^(alimenta[cç][aã]o|comida)$/i, "Alimentação"], [/^transporte$/i, "Transporte"], [/^sa[uú]de$/i, "Saúde"], [/^casa$/i, "Casa"],
+  [/^theo$/i, "Theo"], [/^pessoal$/i, "Pessoal"], [/^lazer$/i, "Lazer"], [/^compras?$/i, "Compras"], [/^igreja$/i, "Igreja"], [/^outros?$/i, "Outros"],
+];
+const PALAVRAS: [string, string][] = Object.entries({
+  "mercado": "Alimentação", "padaria": "Alimentação", "ifood": "Alimentação", "restaurante": "Alimentação", "lanche": "Alimentação", "pão": "Alimentação", "açougue": "Alimentação", "feira": "Alimentação", "sacolão": "Alimentação", "hortifruti": "Alimentação", "pizza": "Alimentação", "café": "Alimentação", "assai": "Alimentação", "atacad": "Alimentação", "carrefour": "Alimentação",
+  "uber": "Transporte", "99": "Transporte", "gasolina": "Transporte", "posto": "Transporte", "combust": "Transporte", "estacion": "Transporte", "pedágio": "Transporte", "metrô": "Transporte", "ônibus": "Transporte",
+  "farm": "Saúde", "drogaria": "Saúde", "remédio": "Saúde", "médico": "Saúde", "consulta": "Saúde", "exame": "Saúde", "dentista": "Saúde",
+  "batom": "Pessoal", "maquiagem": "Pessoal", "cosmét": "Pessoal", "perfume": "Pessoal", "salão": "Pessoal", "cabelo": "Pessoal", "unha": "Pessoal", "manicure": "Pessoal", "esmalte": "Pessoal", "skincare": "Pessoal",
+  "netflix": "Lazer", "spotify": "Lazer", "cinema": "Lazer", "passeio": "Lazer", "ingresso": "Lazer",
+  "shopee": "Compras", "amazon": "Compras", "mercado livre": "Compras", "roupa": "Compras", "shein": "Compras", "loja": "Compras",
+  "escola": "Theo", "brinquedo": "Theo", "kinder": "Theo", "fralda": "Theo",
+  "oferta": "Igreja", "dízimo": "Igreja", "dizimo": "Igreja",
+  "luz": "Casa", "água": "Casa", "gás": "Casa", "limpeza": "Casa", "aluguel": "Casa",
+});
+function categoria(texto: string): { cat: string; fixa: boolean; resto: string } {
+  const pal = texto.split(/\s+/).filter(Boolean);
+  for (let i = pal.length - 1; i >= 0; i--) {
+    const w = pal[i].replace(/^#/, "");
+    for (const [re, c] of CATS) if (re.test(w)) { pal.splice(i, 1); return { cat: c, fixa: true, resto: pal.join(" ") }; }
+  }
+  const t = " " + texto.toLowerCase() + " ";
+  for (const [k, c] of PALAVRAS) if (t.includes(k)) return { cat: c, fixa: false, resto: texto };
+  return { cat: "Outros", fixa: false, resto: texto };
+}
 
 Deno.serve(async (req) => {
   if (SECRET && req.headers.get("x-telegram-bot-api-secret-token") !== SECRET) return new Response("no", { status: 401 });
@@ -60,16 +86,18 @@ Deno.serve(async (req) => {
   let s = num[1];
   s = /,\d{1,2}$/.test(s) ? s.replace(/\./g, "").replace(",", ".") : s.replace(/\.(?=\d{3}(\D|$))/g, "");
   const valor = Math.round(parseFloat(s) * 100) / 100;
-  const desc = t.replace(num[0], " ").replace(/\s+/g, " ").trim().slice(0, 80) || "Gasto";
+  const sem = t.replace(num[0], " ").replace(/\s+/g, " ").trim();
+  const ct = categoria(sem);
+  const desc = ct.resto.slice(0, 80) || "Gasto";
   if (!(valor > 0)) { await responder(chat, "Valor inválido.\n\n" + AJUDA); return ok(); }
 
   const hoje = new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10);
   const path = `acoes/tg${up.update_id}`;
   const { error } = await sb.from("docs").upsert({
     path, owner: nat, readers: [nat], writers: [nat],
-    data: { tipo: "gasto", valor, desc, data: hoje, forma, quem, por: quem === "nat" ? "" : "Peterson", via: "telegram" },
+    data: { tipo: "gasto", valor, desc, cat: ct.cat, catFixa: ct.fixa, data: hoje, forma, quem, por: quem === "nat" ? "" : "Peterson", via: "telegram" },
   }, { onConflict: "path" });
   if (error) { await responder(chat, "Não consegui salvar: " + error.message); return ok(); }
-  await responder(chat, `✅ ${desc} · ${brl(valor)} · ${forma}\nEntra no Semear assim que o app da Nat estiver aberto.`);
+  await responder(chat, `✅ ${desc} · ${brl(valor)}\n📂 ${ct.cat} · 💳 ${forma}\n\n${ct.fixa ? "" : "Categoria errada? Mande de novo com a categoria no fim (ex.: 45,90 batom pessoal) e apague este no Semear.\n"}Entra no Semear assim que o app da Nat estiver aberto.`);
   return ok();
 });

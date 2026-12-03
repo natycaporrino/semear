@@ -436,7 +436,7 @@ const REGRAS_PADRAO = {
   'kinder':'Theo','brinqued':'Theo','ri happy':'Theo','pbkids':'Theo',
   'oferta':'Igreja','dízimo':'Igreja','dizimo':'Igreja','ipi ':'Igreja',
   'salão':'Pessoal','salao':'Pessoal','manicure':'Pessoal','esmalter':'Pessoal',
-  'nina nutre':'Alimentação','herbalife':'Alimentação','keeta':'Alimentação','zé delivery':'Alimentação','bacio':'Alimentação','apple':'Lazer','circo':'Lazer'
+  'batom':'Pessoal','maquiagem':'Pessoal','perfume':'Pessoal','gasolina':'Transporte','remédio':'Saúde','remedio':'Saúde','nina nutre':'Alimentação','herbalife':'Alimentação','keeta':'Alimentação','zé delivery':'Alimentação','bacio':'Alimentação','apple':'Lazer','circo':'Lazer'
 };
 
 /* ============================== dados iniciais (da sua planilha) ============================== */
@@ -499,7 +499,7 @@ function ouvirRemoto(){ if(!REF||unsubSnap) return;
     if(b.salt!==b64(SALT)){ toast('A senha foi trocada em outro aparelho'); bloquear(); return; }
     try{ const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(b.iv)},CK,unb64(b.data)); S=JSON.parse(new TextDecoder().decode(pt)); migrar(); lastApplied=b.updatedAt; lsSet(JSON.stringify(b)); render(); toast('Atualizado com o outro aparelho'); }catch(_){} },
     ()=>{ unsubSnap=null; SYNC='erro'; updFoot(); }); }
-const VERSAO='6.72';
+const VERSAO='6.73';
 function updFoot(){ const f=$('#footInfo'); if(f&&S) f.innerHTML=`${MODO==='manu'?'👀 Visualização da Manu':SYNC==='pc'?'💾 Salvo neste computador (com cópia automática)':SYNC==='on'?'🔄 Sincronizado entre aparelhos':SYNC==='erro'?'⚠ Sem conexão — salvo neste aparelho':'Dados só neste aparelho'}<br>Último backup: ${S.lastBackup?dBR(S.lastBackup):'nunca'}<br><span style="opacity:.7">Semear v${VERSAO}</span>`; }
 async function setPassword(pw){ SALT = crypto.getRandomValues(new Uint8Array(16)); CK = await deriveKey(pw, SALT); }
 
@@ -1713,7 +1713,7 @@ async function publicarAcessos(){ const ac=S?.config?.acessos||{}; if(!DBH||ISDO
   }catch(e){ console.warn('acessos',e); } }
 function aplicarAcao(a){ const por=String(a.por||'Peterson').slice(0,20);
   if(a.tipo==='gasto'&&a.quem==='nat'){ const l={id:uid(),data:/^\d{4}-\d\d-\d\d$/.test(a.data)?a.data:hoje(),desc:String(a.desc||'Gasto').slice(0,80),valor:Math.abs(+a.valor||0),forma:String(a.forma||'Caixinha (dia a dia)')}; if(!(l.valor>0)) return null;
-    l.cat=catAuto(l.desc)||'Outros'; if(['Pix','Débito','Dinheiro'].includes(l.forma)){ l.mov=true; mov(`Gasto: ${l.desc}`, -l.valor); } else if(/^Caixinha/.test(l.forma)){ l.cx=true; movCx(`Gasto: ${l.desc}`, -l.valor); }
+    const ca=catAuto(l.desc); l.cat=(a.catFixa&&CATS.includes(a.cat))?a.cat:(ca!=='Outros'?ca:(CATS.includes(a.cat)?a.cat:'Outros')); if(a.catFixa) aprender(l.desc,l.cat); if(['Pix','Débito','Dinheiro'].includes(l.forma)){ l.mov=true; mov(`Gasto: ${l.desc}`, -l.valor); } else if(/^Caixinha/.test(l.forma)){ l.cx=true; movCx(`Gasto: ${l.desc}`, -l.valor); }
     S.lancamentos.push(l); return `📱 Telegram: ${l.desc} (${brl(l.valor)})`; }
   if(a.tipo==='gasto'){ const l={id:uid(),data:/^\d{4}-\d\d-\d\d$/.test(a.data)?a.data:hoje(),desc:String(a.desc||'Gasto').slice(0,80),valor:Math.abs(+a.valor||0),cat:String(a.cat||'Outros').slice(0,40),forma:String(a.forma||'Pix'),por};
     if(!(l.valor>0)) return null;
