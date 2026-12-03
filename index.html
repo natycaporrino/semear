@@ -260,7 +260,7 @@ tr.inrow td{background:var(--ok-bg)}
     <button class="btn" type="submit" id="lockB">Entrar</button>
   </form>
   <p class="small muted" id="lockH" style="margin:12px 0 0"></p>
-  <p class="small muted" style="margin:10px 0 0;opacity:.7">Semear v6.56</p>
+  <p class="small muted" style="margin:10px 0 0;opacity:.7">Semear v6.57</p>
 </div></div>
 <div class="app hidden" id="appRoot">
   <nav>
@@ -488,7 +488,7 @@ function ouvirRemoto(){ if(!REF||unsubSnap) return;
     if(b.salt!==b64(SALT)){ toast('A senha foi trocada em outro aparelho'); bloquear(); return; }
     try{ const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(b.iv)},CK,unb64(b.data)); S=JSON.parse(new TextDecoder().decode(pt)); migrar(); lastApplied=b.updatedAt; lsSet(JSON.stringify(b)); render(); toast('Atualizado com o outro aparelho'); }catch(_){} },
     ()=>{ unsubSnap=null; SYNC='erro'; updFoot(); }); }
-const VERSAO='6.56';
+const VERSAO='6.57';
 function updFoot(){ const f=$('#footInfo'); if(f&&S) f.innerHTML=`${MODO==='manu'?'👀 Visualização da Manu':SYNC==='pc'?'💾 Salvo neste computador (com cópia automática)':SYNC==='on'?'🔄 Sincronizado entre aparelhos':SYNC==='erro'?'⚠ Sem conexão — salvo neste aparelho':'Dados só neste aparelho'}<br>Último backup: ${S.lastBackup?dBR(S.lastBackup):'nunca'}<br><span style="opacity:.7">Semear v${VERSAO}</span>`; }
 async function setPassword(pw){ SALT = crypto.getRandomValues(new Uint8Array(16)); CK = await deriveKey(pw, SALT); }
 
@@ -1671,7 +1671,7 @@ function famCats(){ const c=S.fixos.filter(f=>f.variavel).map(f=>f.nome); return
 function familiaPayload(){ const h=hoje(), cy=cicloOf(h); const {ini,fim}=semanasDoCiclo(cy);
   try{ cardSemana(); }catch(_){} const sc=window._semCur||null;
   const esc0=new Set(S.config.escondeFam||[]); const carN=carroInfo()?.f.nome; const its=itensCiclo(cy).its.filter(x=>!x.ghost&&(x.g==='fixo'||x.g==='comp')&&!esc0.has(x.nome)&&x.nome!==carN);
-  const gastos=sc?S.lancamentos.filter(l=>l.por&&l.data>=sc.a&&l.data<=sc.b&&l.cat!=='Reserva').map(l=>({data:l.data,desc:l.desc||'',valor:l.valor,cat:l.cat||'',por:l.por||''})):[];
+  const gastos=S.lancamentos.filter(l=>l.data>=ini&&l.data<=fim&&l.cat!=='Reserva'&&l.valor>0).map(l=>({data:l.data,desc:l.desc||'',valor:l.valor,cat:l.cat||'',por:l.por||''}));
   const verSem=S.config.famSemana!==false, verGas=S.config.famGastos!==false;
   const dm=divDoMes(cy); const ci=carroInfo();
   const divs=dm.itens.map(x=>{ const d=x.d, tp=totalParc(d), pg=pagasCount(d), ult=[...d.parcelas].sort((a,b)=>b.venc.localeCompare(a.venc))[0]; return {nome:d.credor.split(' — ')[0],valor:Math.round(x.valor*100)/100,venc:x.venc,pago:x.pago,info:`${tp?`${pg} de ${tp} · `:''}acaba ${mesAno(ult?.venc)}`}; });
@@ -1680,7 +1680,7 @@ function familiaPayload(){ const h=hoje(), cy=cicloOf(h); const {ini,fim}=semana
   const G={carro:0,cart:0,emp:0,acordo:0}; dm.itens.forEach(x=>{ G[grupoDiv(x.d)]+=x.valor; }); G.carro=dm.car||0;
   let reg=0; try{ reg=vaiDar(cy).atras.filter(x=>x.g==='div').reduce((s,x)=>s+x.valor,0); }catch(_){}
   const grupos=[['🚗 Financiamento do carro',G.carro],['💳 Cartões (parcelas e faturas)',G.cart],['🤝 Empréstimos',G.emp],['📝 Acordos e renegociações',G.acordo],['🕊 Pendências para regularizar',reg]].filter(g=>g[1]>0.5).map(([n,v])=>({n,v:Math.round(v*100)/100}));
-  return {v:2,gerado:Date.now(),ciclo:{ini,fim},pro:Math.round(entraMes(cy)*100)/100,dividas:[],grupos,nDiv:divs.length,totDiv:Math.round(dm.total*100)/100,semana:verSem?sc:null,gastos:verSem&&verGas?gastos:[],cats:famCats(),
+  return {v:2,gerado:Date.now(),ciclo:{ini,fim},pro:Math.round(entraMes(cy)*100)/100,dividas:[],grupos,nDiv:divs.length,totDiv:Math.round(dm.total*100)/100,semana:verSem?sc:null,gastos:verGas?gastos:[],cats:famCats(),
     contas:its.map(x=>({key:x.key||'',g:x.g,nome:x.nome,obs:x.obs||'',valor:Math.round(x.valor*100)/100,eff:x.eff,st:x.st,quando:x.quando||null}))}; }
 let pubTimer=null;
 let famLocTimer=null;
@@ -2011,7 +2011,7 @@ function rFam(){ const F=PREV?familiaPayload():FAM; if(!F) return; const sc=F.se
   const escL=S?.config?.escondeFam||[];
   const prevTop=PREV?`<div class="card" style="margin-bottom:14px;border:2px dashed var(--lilas);background:var(--soft)"><h2 style="margin-top:0">👁 Prévia: é isso que o Peterson vê</h2>
     ${!DBH?`<button class="btn" style="float:right" id="abrirPet">🪟 Abrir como ele (outra janela)</button>`:''}<p class="small" style="margin:0 0 8px">Nada aqui é enviado. Ele vê suas parcelas do mês, mas <b>não vê</b> o total que falta, bênção, caixinhas nem o plano. Use 🙈 em qualquer conta que não quer mostrar.</p>
-    <div class="row" style="gap:16px;flex-wrap:wrap"><label class="small"><input type="checkbox" id="pvSem" ${S.config.famSemana!==false?'checked':''}> Mostrar a semana</label><label class="small"><input type="checkbox" id="pvGas" ${S.config.famGastos!==false?'checked':''}> Mostrar a lista de gastos da semana</label></div>
+    <div class="row" style="gap:16px;flex-wrap:wrap"><label class="small"><input type="checkbox" id="pvSem" ${S.config.famSemana!==false?'checked':''}> Mostrar a semana</label><label class="small"><input type="checkbox" id="pvGas" ${S.config.famGastos!==false?'checked':''}> Mostrar os gastos do dia a dia (meus e dele)</label></div>
     ${escL.length?`<p class="small" style="margin:8px 0 0">🙈 Escondidas: ${escL.map(n=>`<span style="display:inline-block;margin:2px 4px 2px 0;padding:2px 8px;border-radius:999px;background:var(--panel);border:1px solid var(--line)">${esc(n)} <a href="#" data-mostf="${esc(n)}">mostrar</a></span>`).join('')}</p>`:''}</div>`:'';
   const renda=+P.renda||0;
   const pv0=PREV; let somar=false; try{ somar=localStorage.getItem('famSomar')==='1'; }catch(_){}
@@ -2050,7 +2050,11 @@ function rFam(){ const F=PREV?familiaPayload():FAM; if(!F) return; const sc=F.se
   ${sc?`<div class="card" style="margin-bottom:14px;border:2px solid var(--verde)"><h2 style="margin-top:0">🛒 Semana de ${dBR(sc.a).slice(0,5)} a ${dBR(sc.b).slice(0,5)}</h2>
     <div style="font-size:18px">${resta>=0?`Ainda dá para gastar <b class="pos">${brl(resta)}</b> esta semana.`:`A semana passou <b class="neg">${brl(-resta)}</b> do combinado.`}</div>
     <div class="small muted" style="margin-top:6px">Dava ${brl(sc.lim)} · gastou ${brl(sc.gasto)}</div><div class="catb" style="height:12px;margin-top:6px"><i style="width:${pct}%;background:${resta<0?'var(--bar-neg)':'var(--line-chart)'}"></i></div>
-    ${F.gastos.length?`<details style="margin-top:10px"><summary class="small">Meus gastos desta semana (${F.gastos.length})</summary><ul class="small" style="margin:6px 0 0;padding-left:18px">${F.gastos.slice().reverse().map(g=>`<li>${dBR(g.data).slice(0,5)} · ${esc(g.desc)} · ${esc(g.cat)} · <b>${brl(g.valor)}</b>${g.por?` <span class="muted">(${esc(g.por)})</span>`:''}</li>`).join('')}</ul></details>`:''}</div>`:''}
+</div>`:''}
+  ${(F.gastos||[]).length?(()=>{ const gq=window._famGQ||'todos'; const gsA=F.gastos.slice().sort((a,b)=>b.data.localeCompare(a.data)); const tN=gsA.filter(g=>!g.por).reduce((a,g)=>a+g.valor,0), tP=gsA.filter(g=>g.por).reduce((a,g)=>a+g.valor,0); const lst=gsA.filter(g=>gq==='todos'||(gq==='pet'?g.por:!g.por));
+    return `<div class="card" style="margin-bottom:14px"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px"><h2 style="margin:0">🛒 Gastos do dia a dia · ${dBR(F.ciclo.ini).slice(0,5)} a ${dBR(F.ciclo.fim).slice(0,5)}</h2>
+      <div class="row" style="gap:6px;flex-wrap:wrap">${[['todos',`Todos · ${brl(tN+tP)}`],['nat',`👩 Nat · ${brl(tN)}`],['pet',`👨 Peterson · ${brl(tP)}`]].map(([k,t])=>`<button class="btn small ${gq===k?'':'ghost'}" data-fgq="${k}">${t}</button>`).join('')}</div></div>
+      ${lst.length?`<table class="small" style="margin-top:8px"><tbody>${lst.slice(0,60).map(g=>`<tr><td style="width:52px">${dBR(g.data).slice(0,5)}</td><td>${esc(g.desc)} <span class="muted">· ${esc(g.cat)}</span></td><td><span style="border-radius:8px;padding:1px 7px;background:${g.por?'#E7E8DF':'#F0D9D1'};color:${g.por?'#5E6150':'#7E544C'}">${g.por?'👨 Peterson':'👩 Nat'}</span></td><td class="n"><b>${brl(g.valor)}</b></td></tr>`).join('')}</tbody></table>`:'<p class="small muted">Nenhum gasto aqui.</p>'}</div>`; })():''}
   <div class="card" style="margin-bottom:14px"><h2 style="margin-top:0">＋ Lançar um gasto</h2>
     <form id="famF" class="row" style="gap:8px;flex-wrap:wrap;align-items:flex-end">
       <label class="small">Valor<br><input id="fV" inputmode="decimal" placeholder="0,00" style="width:110px" required></label>
@@ -2062,6 +2066,7 @@ function rFam(){ const F=PREV?familiaPayload():FAM; if(!F) return; const sc=F.se
   <p class="small muted">Marcou como pago ou lançou? A Nat recebe na hora.</p>`;
   document.querySelectorAll('.famSomar').forEach(c=>c.onchange=()=>{ try{ localStorage.setItem('famSomar',c.checked?'1':'0'); }catch(_){} if(pv0){ view='verPet'; render(); } else rFam(); });
   $('#abrirPet')&&($('#abrirPet').onclick=async()=>{ if(!S.config.acessos?.peterson?.senha){ toast('Crie primeiro a senha dele em Ajustes › Acessos'); return; } await famLocal(); window.open(location.pathname+'?como=peterson','_blank','width=1300,height=900'); });
+  document.querySelectorAll('[data-fgq]').forEach(b=>b.onclick=()=>{ window._famGQ=b.dataset.fgq; if(pv0){ view='verPet'; render(); } else rFam(); });
   if(PREV){ document.querySelectorAll('#famF input,#famF select,#famF button,[data-fpago]').forEach(i=>i.disabled=true);
     $('#pvSem').onchange=e=>{ S.config.famSemana=e.target.checked; save(); }; $('#pvGas').onchange=e=>{ S.config.famGastos=e.target.checked; save(); };
     document.querySelectorAll('[data-escf]').forEach(b=>b.onclick=()=>{ S.config.escondeFam=[...new Set([...(S.config.escondeFam||[]),b.dataset.escf])]; save(); toast('O Peterson não vai ver "'+b.dataset.escf+'"'); });
