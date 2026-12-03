@@ -498,7 +498,7 @@ function ouvirRemoto(){ if(!REF||unsubSnap) return;
     if(b.salt!==b64(SALT)){ toast('A senha foi trocada em outro aparelho'); bloquear(); return; }
     try{ const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(b.iv)},CK,unb64(b.data)); S=JSON.parse(new TextDecoder().decode(pt)); migrar(); lastApplied=b.updatedAt; lsSet(JSON.stringify(b)); render(); toast('Atualizado com o outro aparelho'); }catch(_){} },
     ()=>{ unsubSnap=null; SYNC='erro'; updFoot(); }); }
-const VERSAO='6.64';
+const VERSAO='6.65';
 function updFoot(){ const f=$('#footInfo'); if(f&&S) f.innerHTML=`${MODO==='manu'?'👀 Visualização da Manu':SYNC==='pc'?'💾 Salvo neste computador (com cópia automática)':SYNC==='on'?'🔄 Sincronizado entre aparelhos':SYNC==='erro'?'⚠ Sem conexão — salvo neste aparelho':'Dados só neste aparelho'}<br>Último backup: ${S.lastBackup?dBR(S.lastBackup):'nunca'}<br><span style="opacity:.7">Semear v${VERSAO}</span>`; }
 async function setPassword(pw){ SALT = crypto.getRandomValues(new Uint8Array(16)); CK = await deriveKey(pw, SALT); }
 
@@ -1767,7 +1767,8 @@ function realHTML(){ const r=realAteFim(); const f=dBR(r.fim).slice(0,5);
       <span>📋 falta pagar <b>${brl(r.pagar)}</b>${r.nAt?` <span class="small muted">(inclui ${brl(r.tAt)} atrasadas)</span>`:''}</span>
       ${r.dd>0.5?`<span>−</span><span>🛒 separar dia a dia <b>${brl(r.dd)}</b></span>`:''}<span>=</span>
       <b style="font-size:20px;color:${r.res<0?'var(--bad)':'var(--pos,#5E6F4A)'}">${r.res<0?'falta':'sobra'} ${brl(Math.abs(r.res))}</b></div>
-    <div class="small muted" style="margin-top:6px">${r.ben?`Sem a bênção: ${r.semBen<0?'faltariam':'sobrariam'} ${brl(Math.abs(r.semBen))}. `:''}As contas e a bênção vêm da aba Contas a pagar — se algo já foi pago, marque lá que este número muda.</div></div>`; }
+    <div class="small muted" style="margin-top:6px">${r.ben?`Sem a bênção: ${r.semBen<0?'faltariam':'sobrariam'} ${brl(Math.abs(r.semBen))}. `:''}As contas e a bênção vêm da aba Contas a pagar — se algo já foi pago, marque lá que este número muda.</div>
+    ${r.res>0.5&&r.ben?(()=>{ const c=agCfg(); const f=+c.pF||0; return `<div style="margin-top:8px;font-size:14px">➡ Essa sobra o <a href="#" data-ir="agressiva">Plano das bênçãos</a> divide assim: 🌿 <b>${brl(r.res*f/100)}</b> para usar no mês (${f}%) · 💳 <b>${brl(r.res*c.pD/100)}</b> alívio das dívidas (${c.pD}%) · 🛟 <b>${brl(r.res*c.pC/100)}</b> reserva (${c.pC}%)</div>`; })():''}</div>`; }
 function distribuicaoHTML(){ const n=numerosMes(); if(!n.sal) return barraSalarioHTML(true); const sai=n.dv+n.fx+n.dia; const ent=n.sal+(n.ben||0); const sob=ent-sai; const base=Math.max(ent,sai)||1; const pc=v=>Math.round(v/base*100);
   let off=0; const arc=(v,c)=>{ if(v<=0) return ''; const L=v/base*100; const r=`<circle cx="21" cy="21" r="15.9" fill="none" stroke="${c}" stroke-width="6" stroke-dasharray="${L} ${100-L}" stroke-dashoffset="${25-off}"/>`; off+=L; return r; };
   const rosca=`<svg width="200" height="200" viewBox="0 0 42 42" style="flex:none"><circle cx="21" cy="21" r="15.9" fill="none" stroke="var(--soft)" stroke-width="6"/>${arc(n.dv,'#9C6B61')}${arc(n.fx,'#B98E83')}${arc(n.dia,'#999B85')}${arc(sob,'#6F7A5C')}<text x="21" y="20" text-anchor="middle" font-size="3.4" font-weight="700" fill="#7E544C">${brl(ent).replace(/,\d\d$/,'')}</text><text x="21" y="24.5" text-anchor="middle" font-size="2.5" fill="#9A8780">entra no mês</text></svg>`;
@@ -2134,7 +2135,7 @@ function rFam(){ const F=PREV?familiaPayload():FAM; if(!F) return; const sc=F.se
     const a={tipo:'gasto',valor:Math.abs(v),desc:$('#fD').value.trim(),cat:$('#fC').value,forma:$('#fFo').value,data:$('#fDt').value};
     if(await enviarAcao(a)){ FAM.gastos.push({data:a.data,desc:a.desc,valor:a.valor,cat:a.cat,por:'Peterson (enviando…)'});  rFam(); toast('Lançado ✓ a Nat recebe na hora'); } }; }
 /* ---------- ESTRATÉGIA AGRESSIVA (realista: a bênção cobre o mês primeiro) ---------- */
-function agCfg(){ S.agressiva ||= {}; const c=S.agressiva; c.bencao ??= 10000; c.freq ??= 1; if(c.bencaoMes==null) c.bencaoMes=c.bencao; c.pD ??= 95; c.pS ??= 0; c.pC ??= 5; if(!c.sonhoId && S.sonhos[0]) c.sonhoId=S.sonhos[0].id; return c; }
+function agCfg(){ S.agressiva ||= {}; const c=S.agressiva; c.bencao ??= 10000; c.freq ??= 1; if(c.bencaoMes==null) c.bencaoMes=c.bencao; c.pD ??= 95; c.pS ??= 0; c.pC ??= 5; if(c.pF==null){ c.pF=20; c.pD=Math.max(0,100-c.pC-c.pS-20); } if(!c.sonhoId && S.sonhos[0]) c.sonhoId=S.sonhos[0].id; return c; }
 function agSugerida(){ return S.dividas.filter(d=>!/santander/i.test(d.credor)&&pend(d).length).sort((a,b)=>(b.juros||0)-(a.juros||0)||pend(b).slice(-1)[0].venc.localeCompare(pend(a).slice(-1)[0].venc)).map(d=>d.id); }
 function agOrdem(c){ const ord=(c.ordem&&c.ordem.length)?c.ordem:agSugerida(); const ix=id=>{ const i=ord.indexOf(id); return i<0?999:i; };
   return (a,b)=>ix(a.d.id)-ix(b.d.id) || b.j-a.j; }
@@ -2165,7 +2166,7 @@ function simAgressiva(c, meses=24){
     else { doGuard=Math.min(falta,guard); guard-=doGuard; cobre=doGuard; resto=0; }
     const semDiv=!ds.some(x=>x.ps.length);
     let bud=resto; const compsMes=[]; compsRem.forEach(o=>{ if(o.rem<=0.5||bud<=0.5) return; const v=Math.min(o.rem,bud); o.rem-=v; bud-=v; compsMes.push({c:o.c,v}); }); const vComp=resto-bud; resto=bud;
-    let vD=semDiv?0:resto*c.pD/100, vS=resto*c.pS/100, vC=resto*c.pC/100;
+    const vF=resto*(+c.pF||0)/100; let vD=semDiv?0:resto*c.pD/100, vS=resto*c.pS/100, vC=resto*c.pC/100;
     let cash=vD; const uso={}; const plano=[]; const grp={};
     while(cash>0.5){ const live=ds.filter(x=>x.ps.length&&!(c.naoAnt||[]).includes(x.d.id)); if(!live.length) break;
       live.sort(agOrdem(c));
@@ -2178,7 +2179,7 @@ function simAgressiva(c, meses=24){
     const acabou=ds.filter(x=>!x.fim&&x.ps.every(p=>ymOf(p.venc)<=ym)).map(x=>{ x.fim=ym; return x.d; });
     if(!livre && ds.every(x=>x.fim)) livre=ym;
     const prox=ymAdd(ym,1); const parcProx=ds.reduce((s,x)=>s+x.ps.filter(p=>ymOf(p.venc)===prox).reduce((a,p)=>a+p.valor,0),0);
-    rows.push({ym,vB,vPend,pendL:vPend>0.5?pendL:[],guardou,doGuard,falta,cobre,naoCobre:falta-cobre,vComp,compsMes,vD,vS,vC,uso,plano,grp:Object.values(grp),acabou,parcProx,gS:sn?Math.min(gS,sn.meta):0,gC});
+    rows.push({ym,vB,vPend,pendL:vPend>0.5?pendL:[],guardou,doGuard,falta,cobre,naoCobre:falta-cobre,vComp,compsMes,vD,vS,vC,vF,uso,plano,grp:Object.values(grp),acabou,parcProx,gS:sn?Math.min(gS,sn.meta):0,gC});
     if(livre && !compsRem.some(o=>o.rem>0.5)) break; }
   return {rows,livre,juros,totDiv,fivMes,sn}; }
 function cardEmergencia(c){
@@ -2201,7 +2202,7 @@ function cardEmergencia(c){
     <p class="small muted" style="margin:8px 0 0">Regra simples: se a bênção não vier, <b>não adiante dívida</b>; use a reserva só para as contas fixas e atrase primeiro os cartões. Quando a bênção voltar, ela repõe a reserva antes de tudo.</p></div>`; }
 function vAgressiva(){ const c=agCfg(); const r=simAgressiva(c); const sn=r.sn;
   const nomeD=id=>{ const d=S.dividas.find(x=>x.id===id); if(!d) return '?'; const pre=d.credor.split(' — ')[0]; return S.dividas.filter(x=>x.credor.split(' — ')[0]===pre).length>1?d.credor:pre; };
-  const somaP=c.pD+c.pC; const mes0=r.rows[0]; const ruins=r.rows.filter(x=>x.naoCobre>0.5);
+  const somaP=c.pD+c.pC+(+c.pF||0); const mes0=r.rows[0]; const ruins=r.rows.filter(x=>x.naoCobre>0.5);
   const k=v=>v>=1000?('R$ '+(v/1000).toFixed(1).replace('.',',')+' mil'):brl(v);
   const acao=g=>g.quitou&&g.n>=g.restavam?'quitar tudo':g.n?`adiantar ${g.n} última${g.n>1?'s':''} parcela${g.n>1?'s':''}${g.parcial>0.5?' + parte de outra':''}`:'adiantar parte de 1 parcela';
   const chips=r.rows.map(x=>`<div class="ag-m ${x.naoCobre>0.5?'bad':''}"><div class="row" style="justify-content:space-between;gap:6px"><b style="font-size:15px">${MESL[+x.ym.slice(5)-1]}/${x.ym.slice(2,4)}</b><label class="small row" style="gap:3px" title="Quanto de bênção você espera neste mês (0 = não vem)">✨<input class="mini" data-agbm="${x.ym}" value="${x.vB?String(Math.round(x.vB)):'0'}" style="width:70px;${x.vB?'':'color:var(--bad)'}"></label></div>
@@ -2210,17 +2211,20 @@ function vAgressiva(){ const c=agCfg(); const r=simAgressiva(c); const sn=r.sn;
       ${x.guardou>0.5?`<span>🔒 guardar <b>${k(x.guardou)}</b> para o mês sem bênção</span>`:''}
       ${x.compsMes.map(o=>`<span>🎉 ${esc(o.c.nome)}: <b>${brl(o.v)}</b>${o.v<compFalta(o.c)-0.5&&x===r.rows[0]?' (parte)':''}</span>`).join('')}
       ${x.grp.map(g=>`<span>💳 ${esc(nomeD(g.did))}: ${g.quitou&&g.n>=g.restavam?'quitar':'adiantar'} <b>${brl(g.pv)}</b>${g.nom-g.pv>0.5?` <i class="pos">(−${brl(g.nom-g.pv)})</i>`:''}</span>`).join('')}
+      ${x.vF>0.5?`<span>🌿 para usar no mês (folga): <b>${brl(x.vF)}</b></span>`:''}
       ${x.vC>0.5?`<span>🛟 reserva de emergência: <b>${brl(x.vC)}</b></span>`:''}
       ${x.acabou.length?`<em>✅ acabam: ${x.acabou.map(d=>esc(nomeD(d.id))).join(', ')}</em>`:''}</div>`).join('');
   const grupos=mes0?Object.values(mes0.plano.reduce((g,x)=>{ (g[x.did] ||= {did:x.did,n:0,pv:0}); g[x.did].n++; g[x.did].pv+=x.pv; return g; },{})):[];
-  $('#main').innerHTML=`<h1>🔥 Plano das bênçãos</h1><p class="small" style="background:var(--soft);padding:6px 10px;border-radius:8px;display:inline-block">🧪 Simulação: aqui as bênçãos sempre aparecem, para você planejar. Nas outras abas elas só contam se marcar <b>✨ contar bênção prevista</b>.</p><p class="sub">Cada bênção: <b>1º fecha o mês</b>, o resto vai para as dívidas e um pouco para o seguro SOS.</p>
+  $('#main').innerHTML=`<h1>🔥 Plano das bênçãos</h1><p class="small" style="background:var(--soft);padding:6px 10px;border-radius:8px;display:inline-block">🧪 Simulação: aqui as bênçãos sempre aparecem, para você planejar. Nas outras abas elas só contam se marcar <b>✨ contar bênção prevista</b>.</p><p class="sub">Cada bênção: <b>1º fecha o mês</b> e paga os atrasados; do que sobrar, uma parte fica <b>para usar no mês</b>, outra vai para o <b>alívio das dívidas</b> e um pouco para a <b>reserva</b> — você escolhe as porcentagens abaixo.</p>
     <div class="card" style="margin-bottom:12px"><div class="row" style="gap:10px;flex-wrap:wrap;align-items:center">
       <span class="small">✨ Bênção deste mês</span><input class="mini" id="agBM" value="${(+c.bencaoMes||0).toFixed(2).replace('.',',')}" style="width:110px;font-weight:700">
       <span class="small">· nas próximas</span><input class="mini" id="agB" value="${c.bencao.toFixed(2).replace('.',',')}" style="width:100px"><select id="agF" class="small">${[[0,'só nos meses que eu marcar'],[1,'todo mês'],[2,'a cada 2 meses'],[3,'a cada 3 meses']].map(([v,t])=>`<option value="${v}" ${+c.freq===v?'selected':''}>${t}</option>`).join('')}</select>
       <span class="small muted">(dá para mudar o valor de cada mês no ✨ do cartão)</span>
-      <span class="small">· do que sobrar:</span>
-      <span class="small">💳</span><input type="number" id="agPD" value="${c.pD}" style="width:58px">%
-      <span class="small">🐷 SOS</span><input type="number" id="agPC" value="${c.pC}" style="width:58px">%
+      </div><div class="row" style="gap:10px;flex-wrap:wrap;align-items:center;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)">
+      <b class="small">Do que sobrar da bênção (depois de fechar o mês e pagar os atrasados):</b>
+      <span class="small">🌿 para usar no mês (folga)</span><input type="number" id="agPF" value="${+c.pF||0}" style="width:58px">%
+      <span class="small">💳 alívio das dívidas</span><input type="number" id="agPD" value="${c.pD}" style="width:58px">%
+      <span class="small">🛟 reserva</span><input type="number" id="agPC" value="${c.pC}" style="width:58px">%
       ${somaP!==100?`<span class="small neg">soma ${somaP}%</span>`:''}</div>
       ${(S.compromissos||[]).filter(x=>compFalta(x)>0.5).length?`<div class="row small" style="gap:12px;margin-top:8px;flex-wrap:wrap">🎉 Quitar já na próxima bênção (antes das dívidas): ${(S.compromissos||[]).filter(x=>compFalta(x)>0.5).map(x=>`<label class="row" style="gap:4px"><input type="checkbox" data-agcomp="${x.id}" ${(c.comps||[]).includes(x.id)?'checked':''}> ${esc(x.nome)} (falta ${brl(compFalta(x))})</label>`).join('')}</div>`:''}</div>
     <details class="card" style="margin-bottom:12px;border:2px solid var(--brand-2)" ${c.ordemAberta!==false?'open':''} id="agOrdBox"><summary style="cursor:pointer"><b>💳 Ordem para quitar as dívidas — você escolhe</b> <span class="small muted">${c.ordem&&c.ordem.length?(c.ordemMenores?'(menores primeiro)':'(sua ordem)'):'(juros mais altos primeiro)'}</span></summary>
@@ -2255,7 +2259,7 @@ function vAgressiva(){ const c=agCfg(); const r=simAgressiva(c); const sn=r.sn;
   $('#agF').onchange=e=>{ c.freq=+e.target.value; save(); };
   document.querySelectorAll('[data-agbm]').forEach(i=>i.onchange=()=>{ c.bencaoMeses ||= {}; c.bencaoMeses[i.dataset.agbm]=num(i.value)||0; if(i.dataset.agbm===r.rows[0]?.ym) c.bencaoMes=num(i.value)||0; save(); });
   document.querySelectorAll('[data-agcomp]').forEach(i=>i.onchange=()=>{ c.comps ||= []; c.comps=c.comps.filter(x=>x!==i.dataset.agcomp); if(i.checked) c.comps.push(i.dataset.agcomp); save(); });
-  [['#agPD','pD'],['#agPC','pC']].forEach(([id,k])=>$(id).onchange=e=>{ c[k]=Math.max(0,+e.target.value||0); save(); });
+  [['#agPF','pF'],['#agPD','pD'],['#agPC','pC']].forEach(([id,k])=>$(id).onchange=e=>{ c[k]=Math.max(0,+e.target.value||0); save(); });
   $('#agCaiu').onclick=async()=>{ if(!mes0) return; if(!await confirmar(`Registrar a bênção de ${brl(mes0.vB)}?\n\n• Entra ${brl(mes0.vB)} na conta.\n• ${brl(mes0.cobre)} ficam para fechar o mês${(+c.benCaixa||0)>0.5?` (desses, ${brl(Math.min(+c.benCaixa,mes0.cobre))} vão para a caixinha da semana)`:''}${mes0.guardou>0.5?`\n• ${brl(mes0.guardou)} ficam guardados na conta para o próximo mês sem bênção`:''}${mes0.vComp>0.5?`\n• Festa do Theo e itens: ${mes0.compsMes.map(o=>o.c.nome+' '+brl(o.v)).join(', ')} (saem da conta e da lista das bênçãos)`:''}\n• ${brl(mes0.vD)} para antecipar as dívidas (pague nos bancos).\n• Separa ${brl(mes0.vC)} no seguro SOS (sai da conta).`,'Registrar')) return;
     const e=S.entradas.find(x=>x.bencao); const cy=cicloOf(hoje()); if(e){ e.recebidos ||= {}; e.recebidos[cy]=(e.recebidos[cy]||0)+mes0.vB; e.recMov ||= {}; e.recMov[cy]=true; }
     mov('Bênção recebida', mes0.vB);
