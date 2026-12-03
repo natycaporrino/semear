@@ -261,7 +261,7 @@ tr.inrow td{background:var(--ok-bg)}
     <button class="btn" type="submit" id="lockB">Entrar</button>
   </form>
   <p class="small muted" id="lockH" style="margin:12px 0 0"></p>
-  <p class="small muted" style="margin:10px 0 0;opacity:.7">Semear v6.60</p>
+  <p class="small muted" style="margin:10px 0 0;opacity:.7">Semear v6.61</p>
 </div></div>
 <div class="app hidden" id="appRoot">
   <nav>
@@ -298,7 +298,7 @@ const SB_URL='https://oyedfqebigzyjpapfyty.supabase.co', SB_KEY='sb_publishable_
 const EMAIL={nat:'nataliacaporrino+semear-nat@gmail.com',peterson:'nataliacaporrino+semear-peterson@gmail.com',manu:'nataliacaporrino+semear-manu@gmail.com'};
 const NOME={nat:'Nat',peterson:'Peterson',manu:'Manu'};
 const sb=(window.__SBMOCK||window.supabase).createClient(SB_URL,SB_KEY,{auth:{persistSession:true,storageKey:'semear-auth'}});
-let ROLE=null, UID=null, CFG={};
+let ROLE=null, UID=null, CFG={}, PWK=null;
 async function authPw(role,pw){ const h=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('semear|'+role+'|'+pw)); return [...new Uint8Array(h)].map(b=>b.toString(16).padStart(2,'0')).join(''); }
 const uniq=a=>[...new Set(a.filter(x=>x&&x!==UID))];
 function acl(path){ const n=CFG.nat,p=CFG.peterson,m=CFG.manu;
@@ -340,6 +340,10 @@ window.SITE={
     if(!uid){ r=await tmp.auth.signUp({email,password:nova}); if(r.error) throw r.error; uid=r.data.user?.id; }
     try{ await tmp.auth.signOut(); }catch(_){}
     if(!uid) throw new Error('sem id'); CFG[role]=uid; CFG.nat=UID; await docRef('app/config').set({nat:UID,peterson:CFG.peterson||null,manu:CFG.manu||null}); return uid; },
+  async atualizar(){ let nova=null; try{ const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}); const t=await r.text(); nova=(t.match(/const VERSAO='([0-9.]+)'/)||[])[1]||null; }catch(_){}
+    const atual=(typeof VERSAO!=='undefined')?VERSAO:null; if(nova&&atual&&nova===atual){ if(window.toast) toast('✓ Você já está na versão mais nova (v'+atual+')'); return; }
+    try{ if(PWK&&ROLE) sessionStorage.setItem('semear-relogin',JSON.stringify({role:ROLE,pw:PWK,t:Date.now()})); }catch(_){}
+    location.replace(location.pathname+'?v='+(nova||Date.now())); },
   async sair(){ try{ await sb.auth.signOut(); }catch(_){} location.reload(); }
 };
 /* tela de entrada */
@@ -359,6 +363,8 @@ function tela(){ const d=document.createElement('div'); d.id='siteLogin';
   <div class="n" id="sN"></div></form>`;
   document.body.appendChild(d); setTimeout(()=>d.querySelector('#sPw').focus(),50);
   const f=d.querySelector('form'), e=d.querySelector('#sE'), b=d.querySelector('#sB');
+  let rl=null; try{ rl=JSON.parse(sessionStorage.getItem('semear-relogin')||'null'); sessionStorage.removeItem('semear-relogin'); }catch(_){}
+  if(rl&&rl.pw&&rl.role&&Date.now()-(rl.t||0)<60000){ const rb=f.querySelector(`input[name=quem][value=${rl.role}]`); if(rb) rb.checked=true; d.querySelector('#sPw').value=rl.pw; setTimeout(()=>f.requestSubmit(),50); }
   f.onsubmit=async ev=>{ ev.preventDefault(); const role=f.quem.value, pw=d.querySelector('#sPw').value; if(!pw){ e.textContent='Digite a senha.'; return; }
     b.disabled=true; b.textContent='Entrando…'; e.textContent='';
     try{ const ap=await authPw(role,pw); let r=await sb.auth.signInWithPassword({email:EMAIL[role],password:ap});
@@ -366,13 +372,13 @@ function tela(){ const d=document.createElement('div'); d.id='siteLogin';
         if(confirm('Primeira vez no site? Vou criar o seu acesso com essa senha (use a mesma senha do Semear).')){ r=await sb.auth.signUp({email:EMAIL.nat,password:ap}); if(!r.error&&!r.data.session) r=await sb.auth.signInWithPassword({email:EMAIL.nat,password:ap}); } }
       if(r.error||!r.data?.user){ e.textContent=role==='nat'?'Senha incorreta.':'Senha incorreta ou acesso ainda não liberado pela Nat.'; b.disabled=false; b.textContent='Entrar'; return; }
       ROLE=role; UID=r.data.user.id; try{ localStorage.setItem('semear-quem',role); }catch(_){} await carregaCfg();
-      window.__SITEPW=pw; window.__SITEROLE=role; d.remove(); pronto(); }
+      PWK=pw; window.__SITEPW=pw; window.__SITEROLE=role; d.remove(); pronto(); }
     catch(x){ e.textContent='Sem conexão. Tente de novo.'; b.disabled=false; b.textContent='Entrar'; } }; }
 if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',tela); else tela();
 /* aviso de versão nova do site */
 (function(){ async function checa(){ try{ const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const VERSAO='([0-9.]+)'/); const atual=(typeof VERSAO!=='undefined')?VERSAO:null;
     if(m&&atual&&m[1]!==atual&&!document.getElementById('novaVer')){ const d=document.createElement('div'); d.id='novaVer'; d.style.cssText='position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:9998;background:#7E544C;color:#fff;padding:12px 16px;border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.25);font:600 14px Inter,Segoe UI,Arial;display:flex;gap:12px;align-items:center';
-      d.innerHTML='✨ Tem versão nova do Semear <button style="background:#fff;color:#7E544C;border:0;border-radius:10px;padding:7px 12px;font-weight:700;cursor:pointer">Atualizar</button>'; d.querySelector('button').onclick=()=>location.replace(location.pathname+'?v='+m[1]); document.body.appendChild(d); } }catch(_){ } }
+      d.innerHTML='✨ Tem versão nova do Semear <button style="background:#fff;color:#7E544C;border:0;border-radius:10px;padding:7px 12px;font-weight:700;cursor:pointer">Atualizar</button>'; d.querySelector('button').onclick=()=>window.SITE.atualizar(); document.body.appendChild(d); } }catch(_){ } }
   setTimeout(checa,8000); setInterval(checa,3*60*1000); document.addEventListener('visibilitychange',()=>{ if(!document.hidden) checa(); }); })();
 
 })();
@@ -492,7 +498,7 @@ function ouvirRemoto(){ if(!REF||unsubSnap) return;
     if(b.salt!==b64(SALT)){ toast('A senha foi trocada em outro aparelho'); bloquear(); return; }
     try{ const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(b.iv)},CK,unb64(b.data)); S=JSON.parse(new TextDecoder().decode(pt)); migrar(); lastApplied=b.updatedAt; lsSet(JSON.stringify(b)); render(); toast('Atualizado com o outro aparelho'); }catch(_){} },
     ()=>{ unsubSnap=null; SYNC='erro'; updFoot(); }); }
-const VERSAO='6.60';
+const VERSAO='6.61';
 function updFoot(){ const f=$('#footInfo'); if(f&&S) f.innerHTML=`${MODO==='manu'?'👀 Visualização da Manu':SYNC==='pc'?'💾 Salvo neste computador (com cópia automática)':SYNC==='on'?'🔄 Sincronizado entre aparelhos':SYNC==='erro'?'⚠ Sem conexão — salvo neste aparelho':'Dados só neste aparelho'}<br>Último backup: ${S.lastBackup?dBR(S.lastBackup):'nunca'}<br><span style="opacity:.7">Semear v${VERSAO}</span>`; }
 async function setPassword(pw){ SALT = crypto.getRandomValues(new Uint8Array(16)); CK = await deriveKey(pw, SALT); }
 
@@ -2973,7 +2979,7 @@ async function checarUpd(manual){ const b=$('#badgeUpd'); if(!SRV){ if(manual){ 
   const v=await versaoNova(); b?.classList.toggle('hidden',!v);
   if(v){ if(!manual) return; if(await confirmar(`✨ Tem versão nova: ${v} (você está na ${VERSAO}).\nAtualizar agora? Seus dados continuam os mesmos.`)) location.reload(); }
   else if(manual) toast(`✅ Você já está na versão mais nova (${VERSAO})`); }
-document.getElementById('btnUpd').onclick=()=>{ toast('Atualizando…'); location.replace(location.pathname+'?v='+Date.now()); };
+document.getElementById('btnUpd').onclick=()=>SITE.atualizar();
 setInterval(()=>checarUpd(false),20*60*1000); setTimeout(()=>checarUpd(false),5000);
 (async()=>{ if(location.protocol==='file:'){ try{ const ctl=new AbortController(); setTimeout(()=>ctl.abort(),1500); const r=await fetch(SRVURL+'ping',{signal:ctl.signal}); if(r.ok){ const b=lsGet(); if(b) await fetch(SRVURL+'dados',{method:'POST',body:b}); location.replace(SRVURL); return; } }catch(_){} } lockScreen(); })();
 </script>
