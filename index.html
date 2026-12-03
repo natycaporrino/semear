@@ -44,6 +44,7 @@ nav .foot{margin-top:auto;font-size:11px;color:var(--muted);padding:8px}
 main{padding:28px 40px 60px;width:100%;min-width:0;max-width:var(--larg,1500px);margin:0 auto}
 h1{font-size:26px;margin:0 0 4px;font-family:Georgia,Cambria,"Times New Roman",serif;color:var(--h1);font-weight:700}
 h2{font-family:Georgia,Cambria,"Times New Roman",serif;color:var(--h1)}
+body.modo-fam .famNav{display:flex!important}
 body.modo-fam #footInfo,body.modo-fam nav button[data-v],body.modo-x #nada{display:none!important}
 body.modo-manu main::before{content:'👀 Modo visualização (Manu) — nada que você clicar muda os dados da Nat.';display:block;background:var(--ama,#F8F0DA);color:#8A6A2E;border-radius:10px;padding:8px 12px;margin-bottom:12px;font-size:13px;font-weight:600}
 .subtabs{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 16px}.subtabs button{all:unset;cursor:pointer;padding:7px 15px;border-radius:999px;background:var(--soft);border:1px solid var(--line);color:var(--muted);font-size:13px;font-weight:600}.subtabs button:hover{color:var(--ink)}.subtabs button.on{background:var(--lilas);border-color:var(--lilas);color:var(--h1)}
@@ -260,7 +261,7 @@ tr.inrow td{background:var(--ok-bg)}
     <button class="btn" type="submit" id="lockB">Entrar</button>
   </form>
   <p class="small muted" id="lockH" style="margin:12px 0 0"></p>
-  <p class="small muted" style="margin:10px 0 0;opacity:.7">Semear v6.57</p>
+  <p class="small muted" style="margin:10px 0 0;opacity:.7">Semear v6.58</p>
 </div></div>
 <div class="app hidden" id="appRoot">
   <nav>
@@ -270,6 +271,9 @@ tr.inrow td{background:var(--ok-bg)}
     <button data-v="agressiva"><i class="ic">⛓</i><span class="lg">Dívidas e plano</span><span class="sm">Dívidas</span> <span class="badge hidden" id="badgeAtraso"></span></button>
     <button data-v="caixinhas"><i class="ic">🐷</i><span class="lg">Caixinhas e semana</span><span class="sm">Caixinhas</span></button>
     <button data-v="mais"><i class="ic">⚙</i><span class="lg">Ajustes</span><span class="sm">Ajustes</span></button>
+    <button class="famNav" data-fsec="famTopo" style="display:none"><i class="ic">🏡</i><span class="lg">Nossa casa</span><span class="sm">Casa</span></button>
+    <button class="famNav" data-fsec="famGastos" style="display:none"><i class="ic">🛒</i><span class="lg">Gastos do dia a dia</span><span class="sm">Gastos</span></button>
+    <button class="famNav" data-fsec="famLancar" style="display:none"><i class="ic">＋</i><span class="lg">Lançar gasto</span><span class="sm">Lançar</span></button>
     <button id="btnLock"><i class="ic">⏻</i><span class="lg">Bloquear</span><span class="sm">Sair</span></button>
     <button id="btnUpd" title="Ver se tem versão nova do Semear"><i class="ic">🔄</i><span class="lg">Ver atualizações</span><span class="sm">Atualizar</span><span class="badge hidden" id="badgeUpd" style="background:var(--ok)">novo</span></button>
     <div class="foot" id="footInfo"></div>
@@ -488,7 +492,7 @@ function ouvirRemoto(){ if(!REF||unsubSnap) return;
     if(b.salt!==b64(SALT)){ toast('A senha foi trocada em outro aparelho'); bloquear(); return; }
     try{ const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(b.iv)},CK,unb64(b.data)); S=JSON.parse(new TextDecoder().decode(pt)); migrar(); lastApplied=b.updatedAt; lsSet(JSON.stringify(b)); render(); toast('Atualizado com o outro aparelho'); }catch(_){} },
     ()=>{ unsubSnap=null; SYNC='erro'; updFoot(); }); }
-const VERSAO='6.57';
+const VERSAO='6.58';
 function updFoot(){ const f=$('#footInfo'); if(f&&S) f.innerHTML=`${MODO==='manu'?'👀 Visualização da Manu':SYNC==='pc'?'💾 Salvo neste computador (com cópia automática)':SYNC==='on'?'🔄 Sincronizado entre aparelhos':SYNC==='erro'?'⚠ Sem conexão — salvo neste aparelho':'Dados só neste aparelho'}<br>Último backup: ${S.lastBackup?dBR(S.lastBackup):'nunca'}<br><span style="opacity:.7">Semear v${VERSAO}</span>`; }
 async function setPassword(pw){ SALT = crypto.getRandomValues(new Uint8Array(16)); CK = await deriveKey(pw, SALT); }
 
@@ -1981,6 +1985,7 @@ function entrarPreviaManu(){ window._snapS=JSON.stringify(S); MODO='manu'; windo
   const b=document.createElement('button'); b.id='sairPrev'; b.className='btn'; b.textContent='✕ Sair da prévia da Manu'; b.style.cssText='position:fixed;right:18px;bottom:18px;z-index:98;box-shadow:0 4px 16px rgba(0,0,0,.2)';
   b.onclick=()=>{ try{ S=JSON.parse(window._snapS); }catch(_){} MODO='dono'; window._previaManu=false; document.body.classList.remove('modo-manu'); b.remove(); view='acessos'; render(); }; document.body.appendChild(b); }
 function ouvirGestora(pw){ unsubFam=DBH.doc('gestora/estado').onSnapshot(async sn=>{ if(!sn.exists||MODO!=='manu') return; try{ const r=await decryptBlob(sn.data(),pw); S=r.obj; migrar(); render(); }catch(_){} }); }
+document.addEventListener('click',e=>{ const b=e.target.closest?.('[data-fsec]'); if(!b) return; const el=document.getElementById(b.dataset.fsec); if(el) el.scrollIntoView({behavior:'smooth',block:'start'}); else toast('Ainda não tem gastos lançados neste mês'); });
 function entrarFamilia(){ $('#lock').classList.add('hidden'); $('#appRoot').classList.remove('hidden'); document.body.classList.add('modo-fam'); rFam(); ouvirPet(); try{ const vv=localStorage.getItem('semear_pet_ver'); if(vv&&vv!==VERSAO) setTimeout(()=>toast('✨ O app foi atualizado'),600); localStorage.setItem('semear_pet_ver',VERSAO); }catch(_){} if(!DBH) return;
   unsubFam=DBH.doc('familia/estado').onSnapshot(async sn=>{ if(!sn.exists||MODO!=='peterson') return; try{ const r=await decryptBlob(sn.data(),FAMPW); FAM=r.obj; const pagos=new Set(FAM.contas.filter(x=>x.st==='pago').map(x=>x.key)); FAMPEND=FAMPEND.filter(k=>!pagos.has(k)); rFam(); }catch(_){} }); }
 async function enviarAcao(a){ if(!DBH){ try{ const q=lsJ('semear_acoes')||[]; q.push({...a,por:'Peterson',em:Date.now(),id:'l'+uid()}); localStorage.setItem('semear_acoes',JSON.stringify(q)); return true; }catch(_){ toast('Não consegui salvar.'); return false; } } try{ await DBH.collection('acoes').add({...a,por:'Peterson',em:Date.now()}); return true; }catch(e){ toast('Não consegui enviar. Verifique a internet.'); return false; } }
@@ -2021,7 +2026,7 @@ function rFam(){ const F=PREV?familiaPayload():FAM; if(!F) return; const sc=F.se
     <div style="border-left:4px solid #999B85;padding-left:10px"><div class="small">👨 Peterson</div><div style="font-size:20px;font-weight:700;color:var(--h1)">${brl(pe)}</div>${n+pe>0?`<b style="color:#6F7A5C">${Math.round(pe/(n+pe)*100)}%</b> `:''}<div class="small muted">${lp}</div></div></div>
     ${n+pe>0?`<div style="height:8px;border-radius:5px;overflow:hidden;display:flex;margin-top:8px"><div style="width:${n/(n+pe)*100}%;background:#B98E83"></div><div style="flex:1;background:#999B85"></div></div>`:''}
     ${somar?`<div style="margin-top:8px;padding-top:8px;border-top:1px solid var(--line)" class="small">Somando os dois: <b style="font-size:16px;color:var(--h1)">${brl(n+pe)}</b></div>`:''}${extra}</div>`;
-  $('#main').innerHTML=prevTop+`<div class="row" style="justify-content:space-between;flex-wrap:wrap"><div><h1>Olá, Peterson 👋</h1><p class="sub">Nossa casa · mês de <b>${dBR(F.ciclo.ini).slice(0,5)} a ${dBR(F.ciclo.fim).slice(0,5)}</b> · atualizado ${new Date(F.gerado).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}</p></div></div>
+  $('#main').innerHTML=prevTop+`<div class="row" style="justify-content:space-between;flex-wrap:wrap"><div><h1 id="famTopo">Olá, Peterson 👋</h1><p class="sub">Nossa casa · mês de <b>${dBR(F.ciclo.ini).slice(0,5)} a ${dBR(F.ciclo.fim).slice(0,5)}</b> · atualizado ${new Date(F.gerado).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}</p></div></div>
   ${pizzaES(F.pro||0,natCasa+(F.totDiv||0),renda,petCasa+petD)}
   <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-bottom:14px">
     ${dupla('💰 Entra no mês',F.pro||0,renda,'pró-labore · dia 24',renda?(petRecTxt(P,F.ciclo.ini)||''):'não informado')}
@@ -2052,10 +2057,10 @@ function rFam(){ const F=PREV?familiaPayload():FAM; if(!F) return; const sc=F.se
     <div class="small muted" style="margin-top:6px">Dava ${brl(sc.lim)} · gastou ${brl(sc.gasto)}</div><div class="catb" style="height:12px;margin-top:6px"><i style="width:${pct}%;background:${resta<0?'var(--bar-neg)':'var(--line-chart)'}"></i></div>
 </div>`:''}
   ${(F.gastos||[]).length?(()=>{ const gq=window._famGQ||'todos'; const gsA=F.gastos.slice().sort((a,b)=>b.data.localeCompare(a.data)); const tN=gsA.filter(g=>!g.por).reduce((a,g)=>a+g.valor,0), tP=gsA.filter(g=>g.por).reduce((a,g)=>a+g.valor,0); const lst=gsA.filter(g=>gq==='todos'||(gq==='pet'?g.por:!g.por));
-    return `<div class="card" style="margin-bottom:14px"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px"><h2 style="margin:0">🛒 Gastos do dia a dia · ${dBR(F.ciclo.ini).slice(0,5)} a ${dBR(F.ciclo.fim).slice(0,5)}</h2>
+    return `<div class="card" id="famGastos" style="margin-bottom:14px"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px"><h2 style="margin:0">🛒 Gastos do dia a dia · ${dBR(F.ciclo.ini).slice(0,5)} a ${dBR(F.ciclo.fim).slice(0,5)}</h2>
       <div class="row" style="gap:6px;flex-wrap:wrap">${[['todos',`Todos · ${brl(tN+tP)}`],['nat',`👩 Nat · ${brl(tN)}`],['pet',`👨 Peterson · ${brl(tP)}`]].map(([k,t])=>`<button class="btn small ${gq===k?'':'ghost'}" data-fgq="${k}">${t}</button>`).join('')}</div></div>
       ${lst.length?`<table class="small" style="margin-top:8px"><tbody>${lst.slice(0,60).map(g=>`<tr><td style="width:52px">${dBR(g.data).slice(0,5)}</td><td>${esc(g.desc)} <span class="muted">· ${esc(g.cat)}</span></td><td><span style="border-radius:8px;padding:1px 7px;background:${g.por?'#E7E8DF':'#F0D9D1'};color:${g.por?'#5E6150':'#7E544C'}">${g.por?'👨 Peterson':'👩 Nat'}</span></td><td class="n"><b>${brl(g.valor)}</b></td></tr>`).join('')}</tbody></table>`:'<p class="small muted">Nenhum gasto aqui.</p>'}</div>`; })():''}
-  <div class="card" style="margin-bottom:14px"><h2 style="margin-top:0">＋ Lançar um gasto</h2>
+  <div class="card" id="famLancar" style="margin-bottom:14px"><h2 style="margin-top:0">＋ Lançar um gasto</h2>
     <form id="famF" class="row" style="gap:8px;flex-wrap:wrap;align-items:flex-end">
       <label class="small">Valor<br><input id="fV" inputmode="decimal" placeholder="0,00" style="width:110px" required></label>
       <label class="small" style="flex:1;min-width:180px">O que foi<br><input id="fD" placeholder="ex.: mercado, gasolina" style="width:100%" required></label>
