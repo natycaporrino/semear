@@ -34,9 +34,23 @@ Deno.serve(async (req) => {
   const m = up?.message;
   if (!m?.text) return ok();
   const chat = String(m.chat.id);
-  const quem = lerUsuarios()[chat];
-  if (!quem) { await responder(chat, `Olá! Seu código é ${chat}. Mande esse número para a Nat liberar.`); return ok(); }
   let t = String(m.text).trim();
+  const { data: cfg } = await sb.from("docs").select("data").eq("path", "app/config").maybeSingle();
+  const nat = cfg?.data?.nat;
+  if (!nat) { await responder(chat, "Ops: não achei a conta da Nat no Semear."); return ok(); }
+  const { data: tg } = await sb.from("docs").select("data").eq("path", "tg/usuarios").maybeSingle();
+  const salvos: Record<string, string> = tg?.data ?? {};
+  // cadastro: /sou nat PALAVRA  ou  /sou peterson PALAVRA
+  const cad = t.match(/^\/?sou\s+(nat|peterson)\s+(\S+)/i);
+  if (cad) {
+    if (!SECRET || cad[2] !== SECRET) { await responder(chat, "Palavra secreta errada."); return ok(); }
+    const novo = { ...salvos, [chat]: cad[1].toLowerCase() };
+    const { error } = await sb.from("docs").upsert({ path: "tg/usuarios", owner: nat, readers: [], writers: [], data: novo }, { onConflict: "path" });
+    await responder(chat, error ? "Não consegui salvar: " + error.message : `✅ Pronto! Este Telegram agora lança como ${cad[1].toLowerCase() === "nat" ? "Nat" : "Peterson"}.\n\n` + AJUDA);
+    return ok();
+  }
+  const quem = salvos[chat] ?? lerUsuarios()[chat];
+  if (!quem) { await responder(chat, `Olá! Para liberar este Telegram, mande:\nsou nat PALAVRA  (ou: sou peterson PALAVRA)\n\nPALAVRA = a palavra secreta do Semear (TG_SECRET).`); return ok(); }
   if (t.startsWith("/")) { await responder(chat, AJUDA); return ok(); }
 
   let forma = quem === "nat" ? "Caixinha (dia a dia)" : "Débito";
@@ -49,9 +63,6 @@ Deno.serve(async (req) => {
   const desc = t.replace(num[0], " ").replace(/\s+/g, " ").trim().slice(0, 80) || "Gasto";
   if (!(valor > 0)) { await responder(chat, "Valor inválido.\n\n" + AJUDA); return ok(); }
 
-  const { data: cfg } = await sb.from("docs").select("data").eq("path", "app/config").maybeSingle();
-  const nat = cfg?.data?.nat;
-  if (!nat) { await responder(chat, "Ops: não achei a conta da Nat no Semear."); return ok(); }
   const hoje = new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10);
   const path = `acoes/tg${up.update_id}`;
   const { error } = await sb.from("docs").upsert({
