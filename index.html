@@ -499,7 +499,7 @@ function ouvirRemoto(){ if(!REF||unsubSnap) return;
     if(b.salt!==b64(SALT)){ toast('A senha foi trocada em outro aparelho'); bloquear(); return; }
     try{ const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(b.iv)},CK,unb64(b.data)); S=JSON.parse(new TextDecoder().decode(pt)); migrar(); lastApplied=b.updatedAt; lsSet(JSON.stringify(b)); render(); toast('Atualizado com o outro aparelho'); }catch(_){} },
     ()=>{ unsubSnap=null; SYNC='erro'; updFoot(); }); }
-const VERSAO='6.81';
+const VERSAO='6.82';
 function updFoot(){ const f=$('#footInfo'); if(f&&S) f.innerHTML=`${MODO==='manu'?'👀 Visualização da Manu':SYNC==='pc'?'💾 Salvo neste computador (com cópia automática)':SYNC==='on'?'🔄 Sincronizado entre aparelhos':SYNC==='erro'?'⚠ Sem conexão — salvo neste aparelho':'Dados só neste aparelho'}<br>Último backup: ${S.lastBackup?dBR(S.lastBackup):'nunca'}<br><span style="opacity:.7">Semear v${VERSAO}</span>`; }
 async function setPassword(pw){ SALT = crypto.getRandomValues(new Uint8Array(16)); CK = await deriveKey(pw, SALT); }
 
@@ -1710,7 +1710,7 @@ function familiaPayload(){ const h=hoje(), cy=cicloOf(h); const {ini,fim}=semana
   const grupoDiv=d=>{ const t=(d.tipo||'')+' '+d.credor; if(/cart|fatura|click|riachuelo|ifood|sparcelado|p[ãa]o de a[çc]/i.test(t)&&!/empr[ée]stimo|renegocia|acordo/i.test(t)) return 'cart'; if(/acordo|renegocia|cheque|santander|hoje/i.test(t)) return 'acordo'; return 'emp'; };
   const G={carro:0,cart:0,emp:0,acordo:0}; dm.itens.forEach(x=>{ G[grupoDiv(x.d)]+=x.valor; }); G.carro=dm.car||0;
   let reg=0; try{ reg=vaiDar(cy).atras.filter(x=>x.g==='div').reduce((s,x)=>s+x.valor,0); }catch(_){}
-  const grupos=[['🚗 Financiamento do carro',G.carro],['💳 Cartões (parcelas e faturas)',G.cart],['🤝 Empréstimos',G.emp],['📝 Acordos e renegociações',G.acordo],['🕊 Pendências para regularizar',reg]].filter(g=>g[1]>0.5).map(([n,v])=>({n,v:Math.round(v*100)/100}));
+  const grupos=[['🚗 Financiamento do carro',G.carro],['💳 Cartões (parcelas e faturas)',G.cart],['🤝 Empréstimos',G.emp],['📝 Acordos e renegociações',G.acordo],['🕊 Pendências para regularizar',reg]].filter(g=>g[1]>0.5&&/carro/.test(g[0])).map(([n,v])=>({n,v:Math.round(v*100)/100}));
   let natR=null; try{ natR=natNums(); }catch(_){}
   return {v:2,gerado:Date.now(),ciclo:{ini,fim},natR,pro:Math.round(entraMes(cy)*100)/100,dividas:[],grupos,nDiv:divs.length,totDiv:Math.round(dm.total*100)/100,semana:verSem?sc:null,gastos:verGas?gastos:[],caixaNat:Math.round((S.caixaDia?.valor||0)*100)/100,cxMov:(S.movimentos||[]).filter(m=>/^\[caixinha\]/.test(m.desc||'')&&m.data>=ini&&m.data<=fim).map(m=>({data:m.data,desc:(m.desc||'').replace(/^\[caixinha\]\s*/,''),valor:m.valor})),cats:famCats(),
     contas:its.map(x=>({key:x.key||'',g:x.g,nome:x.nome,obs:x.obs||'',valor:Math.round(x.valor*100)/100,eff:x.eff,st:x.st,quando:x.quando||null}))}; }
