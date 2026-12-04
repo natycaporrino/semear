@@ -499,7 +499,7 @@ function ouvirRemoto(){ if(!REF||unsubSnap) return;
     if(b.salt!==b64(SALT)){ toast('A senha foi trocada em outro aparelho'); bloquear(); return; }
     try{ const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(b.iv)},CK,unb64(b.data)); S=JSON.parse(new TextDecoder().decode(pt)); migrar(); lastApplied=b.updatedAt; lsSet(JSON.stringify(b)); render(); toast('Atualizado com o outro aparelho'); }catch(_){} },
     ()=>{ unsubSnap=null; SYNC='erro'; updFoot(); }); }
-const VERSAO='6.83';
+const VERSAO='6.84';
 function updFoot(){ const f=$('#footInfo'); if(f&&S) f.innerHTML=`${MODO==='manu'?'👀 Visualização da Manu':SYNC==='pc'?'💾 Salvo neste computador (com cópia automática)':SYNC==='on'?'🔄 Sincronizado entre aparelhos':SYNC==='erro'?'⚠ Sem conexão — salvo neste aparelho':'Dados só neste aparelho'}<br>Último backup: ${S.lastBackup?dBR(S.lastBackup):'nunca'}<br><span style="opacity:.7">Semear v${VERSAO}</span>`; }
 async function setPassword(pw){ SALT = crypto.getRandomValues(new Uint8Array(16)); CK = await deriveKey(pw, SALT); }
 
@@ -725,7 +725,7 @@ function render(){ setTimeout(selSoma,0);
     if(c0) c0.parentNode.insertBefore(box,c0); else m0.appendChild(box); $('#irSep').onclick=e=>{ e.preventDefault(); view='separado'; render(); window.scrollTo(0,0); };
     const pb=petBlocoHTML(cicloOf(hoje())); if(pb){ const d2=document.createElement('div'); d2.innerHTML=pb; box.after(d2.firstElementChild); }
     document.querySelectorAll('[data-pbdel]').forEach(b=>b.onclick=()=>{ const l=S.lancamentos.find(x=>x.id===b.dataset.pbdel); if(l&&confirm(`Excluir "${l.desc}" (${brl(l.valor)})?`)){ delLanc(l.id); render(); } });
-    const d3=document.createElement('div'); d3.innerHTML=pizzaNat(); box.after(d3.firstElementChild); }catch(_){} }
+    const d3=document.createElement('div'); let dp=''; try{ dp=duplasNatHTML(); }catch(_){} d3.innerHTML=pizzaNat()+dp; const els=[...d3.children]; els.reverse().forEach(el=>box.after(el)); }catch(_){} }
   if(view==='casa'&&MODO==='dono'){ try{ const c0=$('#main').querySelector('.card'); const d3=document.createElement('div'); d3.innerHTML=pizzaNat(); if(c0) c0.before(d3.firstElementChild); }catch(_){} }
   if(view==='meses'&&MODO==='dono'){ try{ const g=$('#main').querySelector('.grid'); const pb=petBlocoHTML(S.config.cicloVer||cicloOf(hoje())); if(g&&pb){ const d2=document.createElement('div'); d2.innerHTML=pb; g.after(d2.firstElementChild); document.querySelectorAll('[data-pbdel]').forEach(b=>b.onclick=()=>{ const l=S.lancamentos.find(x=>x.id===b.dataset.pbdel); if(l&&confirm(`Excluir "${l.desc}" (${brl(l.valor)})?`)){ delLanc(l.id); render(); } }); } }catch(_){} }
   const arr=view==='mais'?null:ABAS[gAt]; if(arr){ const m=$('#main'); const d=document.createElement('div'); d.className='subtabs';
@@ -2085,6 +2085,18 @@ function pizzaMini(tit,ent,sai,semSobra,lb){ lb=lb||{}; const t=ent+sai; const R
 function natNums(){ const r=realMes(); const tem=r.saldo+r.cx+r.aRec, vai=r.dvF+r.fxF+r.dd; const ent=r.rec+r.aRec, fica=tem-vai, sai=ent-fica; const regP=r.dvP+r.fxP+r.gCx; const R=v=>Math.round(v*100)/100;
   return {ent:R(ent),sai:R(sai),fica:R(fica),pro:R(r.rec-r.benR),ben:R(r.benR),aRec:R(r.aRec),dvP:R(r.dvP),fxP:R(r.fxP),gCx:R(r.gCx),vai:R(vai),outros:R(sai-vai-regP),saldo:R(r.saldo),cx:R(r.cx),fim:r.fim}; }
 function natDetHTML(n){ const brl2=brl; return `<div class="small" style="text-align:left;margin-top:6px;line-height:1.5;color:var(--muted)">💰 entrou: pró-labore ${brl2(n.pro)}${n.ben>0.5?` + bênção ${brl2(n.ben)}`:''}${n.aRec>0.5?` + ainda entra ${brl2(n.aRec)}`:''}<br>💸 saiu: dívidas ${brl2(n.dvP)} · contas ${brl2(n.fxP)} · dia a dia ${brl2(n.gCx)}${n.vai>0.5?` · ainda vai pagar ${brl2(n.vai)}`:''}${Math.abs(n.outros)>1?` · ${n.outros>0?'outros (atrasados de meses anteriores e gastos sem lançamento)':'ajuste'} ${brl2(Math.abs(n.outros))}`:''}<br>✅ fica: Itaú ${brl2(n.saldo)} + caixinha ${brl2(n.cx)}${n.aRec>0.5?` + ainda entra ${brl2(n.aRec)}`:''}${n.vai>0.5?` − ainda vai pagar ${brl2(n.vai)}`:''}</div>`; }
+function duplaCard(tit,n,pe,ln,lp,extra,somar){ extra=extra||''; return `<div class="card"><div class="row" style="justify-content:space-between"><div class="small muted">${tit}</div><label class="small muted" style="cursor:pointer"><input type="checkbox" class="famSomar" ${somar?'checked':''}> somar</label></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px"><div style="border-left:4px solid #B98E83;padding-left:10px"><div class="small">👩 Nat</div><div style="font-size:20px;font-weight:700;color:var(--h1)">${brl(n)}</div>${n+pe>0?`<b style="color:#B98E83">${Math.round(n/(n+pe)*100)}%</b> `:''}<div class="small muted">${ln}</div></div>
+    <div style="border-left:4px solid #999B85;padding-left:10px"><div class="small">👨 Peterson</div><div style="font-size:20px;font-weight:700;color:var(--h1)">${brl(pe)}</div>${n+pe>0?`<b style="color:#6F7A5C">${Math.round(pe/(n+pe)*100)}%</b> `:''}<div class="small muted">${lp}</div></div></div>
+    ${n+pe>0?`<div style="height:8px;border-radius:5px;overflow:hidden;display:flex;margin-top:8px"><div style="width:${n/(n+pe)*100}%;background:#B98E83"></div><div style="flex:1;background:#999B85"></div></div>`:''}
+    ${somar?`<div style="margin-top:8px;padding-top:8px;border-top:1px solid var(--line)" class="small">Somando os dois: <b style="font-size:16px;color:var(--h1)">${brl(n+pe)}</b></div>`:''}${extra}</div>`; }
+function duplasNatHTML(){ const F=familiaPayload(); const P=petC()||{itens:[],dividas:[]}; let somar=false; try{ somar=localStorage.getItem('famSomar')==='1'; }catch(_){}
+  const natCasa=(F.contas||[]).reduce((a,x)=>a+x.valor,0), petCasa=petTotal(P), petD=petDiv(P), renda=+P.renda||0; const dupla=(t,n,pe,ln,lp,ex='')=>duplaCard(t,n,pe,ln,lp,ex,somar);
+  return `<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-bottom:14px">
+    ${dupla('💰 Entra no mês',F.pro||0,renda,'pró-labore',renda?(petRecTxt(P,F.ciclo.ini)||''):'não informado')}
+    ${dupla('🏡 Contas da casa',natCasa,petCasa,'paga','paga')}
+    ${dupla('🌱 Dívidas e parcelas do mês',F.totDiv||0,petD,(F.pro?`<b>${Math.round((F.totDiv||0)/F.pro*100)}% do salário</b>`:'parcelas do mês'),petD?(renda?`<b>${Math.round(petD/renda*100)}% do salário</b>`:'cartão, empréstimo…'):'nenhuma informada',`<div class="small" style="line-height:1.7;margin-top:8px">${(F.grupos||[]).map(g=>`${g.n}: <b>${brl(g.v)}</b>`).join('<br>')}${(P.dividas||[]).length?`<div class="muted" style="margin-top:4px">Peterson: ${P.dividas.map(x=>`${esc(x.nome)} <b>${brl(+x.valor||0)}</b>`).join(' · ')}</div>`:''}</div>`)}</div>`; }
+document.addEventListener('change',e=>{ const c=e.target.closest?.('.famSomar'); if(!c||MODO!=='dono'||view==='verPet') return; try{ localStorage.setItem('famSomar',c.checked?'1':'0'); }catch(_){} render(); });
 function pizzaNat(){ const P=petC(); const pE=+P?.renda||0, pS=P?petTotal(P)+petDiv(P):0; let r; try{ r=realMes(); }catch(_){ const n=numerosMes(); return pizzaES(n.sal+(n.ben||0),n.dv+n.fx+n.dia,pE,pS,'',true); }
   const f=dBR(r.fim).slice(0,5); const tem=r.saldo+r.cx+r.aRec, vai=r.dvF+r.fxF+r.dd; const sg=t=>`<div style="align-self:center;font-size:26px;color:var(--muted)">${t}</div>`;
   const n0=natNums(); const ent=n0.ent, sai=n0.sai;
@@ -2111,11 +2123,7 @@ function rFam(){ const F=PREV?familiaPayload():FAM; if(!F) return; const sc=F.se
   const renda=+P.renda||0;
   const pv0=PREV; let somar=false; try{ somar=localStorage.getItem('famSomar')==='1'; }catch(_){}
   const petD=petDiv(P);
-  const dupla=(tit,n,pe,ln,lp,extra='')=>`<div class="card"><div class="row" style="justify-content:space-between"><div class="small muted">${tit}</div><label class="small muted" style="cursor:pointer"><input type="checkbox" class="famSomar" ${somar?'checked':''}> somar</label></div>
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px"><div style="border-left:4px solid #B98E83;padding-left:10px"><div class="small">👩 Nat</div><div style="font-size:20px;font-weight:700;color:var(--h1)">${brl(n)}</div>${n+pe>0?`<b style="color:#B98E83">${Math.round(n/(n+pe)*100)}%</b> `:''}<div class="small muted">${ln}</div></div>
-    <div style="border-left:4px solid #999B85;padding-left:10px"><div class="small">👨 Peterson</div><div style="font-size:20px;font-weight:700;color:var(--h1)">${brl(pe)}</div>${n+pe>0?`<b style="color:#6F7A5C">${Math.round(pe/(n+pe)*100)}%</b> `:''}<div class="small muted">${lp}</div></div></div>
-    ${n+pe>0?`<div style="height:8px;border-radius:5px;overflow:hidden;display:flex;margin-top:8px"><div style="width:${n/(n+pe)*100}%;background:#B98E83"></div><div style="flex:1;background:#999B85"></div></div>`:''}
-    ${somar?`<div style="margin-top:8px;padding-top:8px;border-top:1px solid var(--line)" class="small">Somando os dois: <b style="font-size:16px;color:var(--h1)">${brl(n+pe)}</b></div>`:''}${extra}</div>`;
+  const dupla=(tit,n,pe,ln,lp,extra='')=>duplaCard(tit,n,pe,ln,lp,extra,somar);
   $('#main').innerHTML=prevTop+`<div class="row" style="justify-content:space-between;flex-wrap:wrap"><div><h1 id="famTopo">Olá, Peterson 👋</h1><p class="sub">Nossa casa · mês de <b>${dBR(F.ciclo.ini).slice(0,5)} a ${dBR(F.ciclo.fim).slice(0,5)}</b> · atualizado ${new Date(F.gerado).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}</p></div></div>
   ${F.natR?(()=>{ const n=F.natR, f=dBR(n.fim).slice(0,5); const sg=t=>`<div style="align-self:center;font-size:26px;color:var(--muted)">${t}</div>`; const pS=petCasa+petD;
     return `<div class="card" style="margin-bottom:14px"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:6px"><h2 style="margin:0">🏡 Nós dois neste mês</h2><span class="small muted">o que entrou × o que saiu (já pago + ainda vai pagar) · verde = entrou · rosa = saiu</span></div>
