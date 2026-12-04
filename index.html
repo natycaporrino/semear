@@ -499,7 +499,7 @@ function ouvirRemoto(){ if(!REF||unsubSnap) return;
     if(b.salt!==b64(SALT)){ toast('A senha foi trocada em outro aparelho'); bloquear(); return; }
     try{ const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(b.iv)},CK,unb64(b.data)); S=JSON.parse(new TextDecoder().decode(pt)); migrar(); lastApplied=b.updatedAt; lsSet(JSON.stringify(b)); render(); toast('Atualizado com o outro aparelho'); }catch(_){} },
     ()=>{ unsubSnap=null; SYNC='erro'; updFoot(); }); }
-const VERSAO='6.77';
+const VERSAO='6.78';
 function updFoot(){ const f=$('#footInfo'); if(f&&S) f.innerHTML=`${MODO==='manu'?'👀 Visualização da Manu':SYNC==='pc'?'💾 Salvo neste computador (com cópia automática)':SYNC==='on'?'🔄 Sincronizado entre aparelhos':SYNC==='erro'?'⚠ Sem conexão — salvo neste aparelho':'Dados só neste aparelho'}<br>Último backup: ${S.lastBackup?dBR(S.lastBackup):'nunca'}<br><span style="opacity:.7">Semear v${VERSAO}</span>`; }
 async function setPassword(pw){ SALT = crypto.getRandomValues(new Uint8Array(16)); CK = await deriveKey(pw, SALT); }
 
@@ -1827,9 +1827,13 @@ function distribuicaoHTML(){ let r; try{ r=realMes(); }catch(e){ return barraSal
       <div class="small muted" style="margin-top:4px">Quais dívidas adiantar: <a href="#" data-ir="agressiva">Plano das bênçãos ›</a> · mudar as % lá também</div></div>`:''}
     ${r.benP?`<div class="small muted" style="margin-top:6px">Sem a bênção: ${r.semBen<0?'faltariam':'sobrariam'} ${brl(Math.abs(r.semBen))}.</div>`:''}</div></div>
     <div style="margin-top:12px;padding:10px 16px;border-radius:14px;background:var(--soft);display:flex;gap:22px;flex-wrap:wrap;align-items:baseline;font-size:14px">
-      <span>📍 <b>Hoje (${dBR(hoje()).slice(0,5)})</b>: 🏦 <b>${brl(r.saldo)}</b> na conta · 🐷 <b>${brl(r.cx)}</b> na caixinha</span>
+      <span>📍 <b>Hoje (${dBR(hoje()).slice(0,5)})</b>: 🏦 <b>${brl(r.saldo)}</b> na conta <a href="#" data-mmcorr="conta" class="small">✏️ corrigir</a> · 🐷 <b>${brl(r.cx)}</b> na caixinha <a href="#" data-mmcorr="cx" class="small">✏️ corrigir</a>${S.saldo?.em?` <span class="small muted">(conta atualizada em ${dBR(S.saldo.em).slice(0,5)})</span>`:''}</span>
       <span class="small">✔ Já pago neste mês: dívidas <b>${brl(r.dvP)}</b> · contas <b>${brl(r.fxP)}</b> · gastos do dia a dia <b>${brl(r.gCx)}</b></span>
+      <details style="flex-basis:100%"><summary class="small" style="cursor:pointer">🔎 De onde veio esse saldo? (o que o Semear somou e tirou da conta)</summary>${(()=>{ const ms=(S.movimentos||[]).filter(m=>!/^\[caixinha\]/.test(m.desc||'')&&m.data>=r.ini).slice(0,60); return ms.length?`<table class="small" style="margin-top:6px;width:100%">${ms.map(m=>`<tr><td style="width:52px">${dBR(m.data).slice(0,5)}</td><td>${esc(m.desc||'')}</td><td class="n" style="color:${m.valor<0?'var(--bad)':'var(--h1)'}">${m.valor>0?'+':''}${brl(m.valor)}</td></tr>`).join('')}</table>`:'<p class="small muted">Nenhum movimento registrado neste mês.</p>'; })()}<p class="small muted">Se não bater com o seu extrato, clique em <b>✏️ corrigir</b> e coloque o valor do banco.</p></details>
       <span class="small muted" style="flex-basis:100%">Muda sozinho quando você marca uma conta como paga, lança um gasto ou corrige o saldo da conta.</span></div>`; }
+document.addEventListener('click',async e=>{ const a=e.target.closest?.('[data-mmcorr]'); if(!a||!S) return; e.preventDefault(); const cx=a.dataset.mmcorr==='cx';
+  const atual=cx?(S.caixaDia?.valor||0):(S.saldo?.valor||0); const r=await perguntar(cx?'Quanto tem na caixinha do dia a dia agora? (veja no app do banco)':'Quanto tem na CONTA agora? (veja no app do banco / extrato)', String(atual).replace('.',',')); if(r===null) return; const v=num(r);
+  if(cx){ movCx('Ajuste manual', v-atual); } else { mov('Ajuste manual (extrato)', v-atual); } save(); toast('Atualizado'); render(); });
 function vSeparado(){ const cy=cicloOf(hoje()); const ci=carroInfo(); const m=divDoMes(cy);
   const ativas=S.dividas.filter(d=>pend(d).length);
   const dv=ativas.map(d=>{ const ps=pend(d), tp=totalParc(d), ult=[...d.parcelas].sort((a,b)=>b.venc.localeCompare(a.venc))[0]; const noMes=m.itens.find(x=>x.d.id===d.id);
