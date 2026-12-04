@@ -499,7 +499,7 @@ function ouvirRemoto(){ if(!REF||unsubSnap) return;
     if(b.salt!==b64(SALT)){ toast('A senha foi trocada em outro aparelho'); bloquear(); return; }
     try{ const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(b.iv)},CK,unb64(b.data)); S=JSON.parse(new TextDecoder().decode(pt)); migrar(); lastApplied=b.updatedAt; lsSet(JSON.stringify(b)); render(); toast('Atualizado com o outro aparelho'); }catch(_){} },
     ()=>{ unsubSnap=null; SYNC='erro'; updFoot(); }); }
-const VERSAO='6.75';
+const VERSAO='6.76';
 function updFoot(){ const f=$('#footInfo'); if(f&&S) f.innerHTML=`${MODO==='manu'?'👀 Visualização da Manu':SYNC==='pc'?'💾 Salvo neste computador (com cópia automática)':SYNC==='on'?'🔄 Sincronizado entre aparelhos':SYNC==='erro'?'⚠ Sem conexão — salvo neste aparelho':'Dados só neste aparelho'}<br>Último backup: ${S.lastBackup?dBR(S.lastBackup):'nunca'}<br><span style="opacity:.7">Semear v${VERSAO}</span>`; }
 async function setPassword(pw){ SALT = crypto.getRandomValues(new Uint8Array(16)); CK = await deriveKey(pw, SALT); }
 
@@ -575,7 +575,13 @@ function prioridade(d){
 }
 function plPrinc(){ return S.entradas.find(e=>!e.bencao&&/pr[óo]-?labore|sal[áa]rio/i.test(e.nome))||S.entradas.find(e=>!e.bencao); }
 function setDiaMes(d){ d=Math.max(1,Math.min(31,+d||1)); S.config.diaCiclo=d; const pl=plPrinc(); if(pl){ pl.dia=d; const cur=ymOf(hoje()); Object.keys(pl.diaOverrides||{}).forEach(k=>{ if(k>=cur) delete pl.diaOverrides[k]; }); } save(); toast('Seu mês agora vai do dia '+d+' ao dia '+d+' do mês seguinte (salário, semanas e caixinha acompanham)'); }
-async function mudarMes(){ const r=await perguntar('Em que dia cai o seu salário (começa o seu mês)?\nIsso muda junto: o dia do pró-labore, as semanas e a caixinha.', String(DC()),'number'); if(r===null) return; setDiaMes(r); }
+async function mudarMes(){ const cy=cicloOf(hoje());
+  const a=await perguntar('📅 Em que dia CAIU o salário que você está usando agora?\n(é o começo do seu mês atual)', iniOf(cy),'date'); if(a===null) return;
+  const b=await perguntar('📅 E em que dia vai cair o PRÓXIMO salário?\n(seu mês atual vai até o dia anterior)', iniOf(ymAdd(cy,1)),'date'); if(b===null) return;
+  if(!/^\d{4}-\d\d-\d\d$/.test(a)||!/^\d{4}-\d\d-\d\d$/.test(b)||b<=a){ toast('Datas inválidas: o próximo salário tem que ser depois'); return; }
+  const c=S.config; c.iniCiclo ||= {}; const kA=cy, kB=ymAdd(kA,1); c.iniCiclo[kA]=a; c.iniCiclo[kB]=b;
+  const pl=plPrinc(); if(pl){ pl.diaOverrides ||= {}; pl.diaOverrides[ymOf(a)]=+a.slice(8); pl.diaOverrides[ymOf(b)]=+b.slice(8); }
+  save(); toast(`Seu mês agora vai de ${dBR(a).slice(0,5)} a ${dBR(fimOf(kA)).slice(0,5)}`); render(); }
 document.addEventListener('click',e=>{ const a=e.target.closest?.('#mudaCiclo,.mudaMes'); if(!a) return; e.preventDefault(); mudarMes(); });
 document.addEventListener('click',e=>{ const a=e.target.closest?.('a.verAtras'); if(!a||!S) return; e.preventDefault(); atrasadasDlg(); });
 function atrasadasDlg(){ const at=vaiDar(cicloOf(hoje())).atras.filter(x=>x.key); if(!at.length){ toast('Nenhuma atrasada'); return; }
@@ -593,8 +599,10 @@ function atrasadasDlg(){ const at=vaiDar(cicloOf(hoje())).atras.filter(x=>x.key)
 document.addEventListener('click',e=>{ const b=e.target.closest?.('[data-ir]'); if(!b||!S) return; view=b.dataset.ir; render(); window.scrollTo(0,0); });
 document.addEventListener('click',async e=>{ const a=e.target.closest?.('a[data-bdt]'); if(!a||!S) return; e.preventDefault(); const c=agCfg(); const r=await perguntar('Que dia a bênção deve cair? (dd/mm) — muda a cada mês, coloque a data que você souber', dBR(c.dataBencao||hoje()).slice(0,5)); if(!r) return; const [d,m]=r.split('/').map(Number); if(!d) return; const y=+hoje().slice(0,4)+((m&&m<+hoje().slice(5,7))?1:0); c.dataBencao=`${y}-${pad(m||+hoje().slice(5,7))}-${pad(d)}`; save(); toast('Data da bênção: '+dBR(c.dataBencao)); });
 const DC = () => Math.max(1, Math.min(31, +(S?.config?.diaCiclo)||1));
-function cicloOf(iso){ const d=+iso.slice(8,10), ym=iso.slice(0,7); const last=new Date(+ym.slice(0,4),+ym.slice(5),0).getDate(); return d>=Math.min(DC(),last)?ym:ymAdd(ym,-1); }
-const cicloTxt = ym => DC()>1 ? `${pad(DC())}/${ym.slice(5)} a ${pad(DC()-1)}/${ymAdd(ym,1).slice(5)}` : '';
+const iniOf = ym => (S?.config?.iniCiclo||{})[ym] || diaISO(ym,DC());
+const fimOf = ym => { const d=new Date(iniOf(ymAdd(ym,1))+'T12:00'); d.setDate(d.getDate()-1); return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`; };
+function cicloOf(iso){ const ym=iso.slice(0,7); for(const k of [ymAdd(ym,1),ym,ymAdd(ym,-1)]) if(iso>=iniOf(k)) return k; return ymAdd(ym,-2); }
+const cicloTxt = ym => (DC()>1||Object.keys(S?.config?.iniCiclo||{}).length) ? `${dBR(iniOf(ym)).slice(0,5)} a ${dBR(fimOf(ym)).slice(0,5)}` : '';
 function allocDate(f, ym){ const due=diaISO(ym,f.dia||1); if(!f.pagaAtrasado) return due; return +due.slice(8)<DC()? diaISO(ym,DC()) : diaISO(ymAdd(ym,1),DC()); }
 function valorCiclo(f, cy){ if(f.variavel||!f.dia||(DC()===1&&!f.pagaAtrasado)) return valorMes(f,cy); let s=0; for(const m of [ymAdd(cy,-1),cy,ymAdd(cy,1)]){ if(cicloOf(allocDate(f,m))===cy) s+=valorMes(f,m); } return s; }
 function diasAtraso(f){ const due=diaISO('2026-11',f.dia||1); return Math.max(0,daysBetween(due,allocDate(f,'2026-11'))); }
@@ -811,7 +819,7 @@ function agenda(){
   }
   if(usaPlanoBen()&&contaBen()) benPrevistas().forEach(b=>{ if(b.data<=fim) it.push(b); });
   S.dividas.forEach(d=>pend(d).forEach(p=>{ if(p.venc<=fim) it.push({k:'parc', ref:d.id, pid:p.id, data:p.venc, nome:d.credor, valor:p.valor, num:numParcela(d,p)}); }));
-  (S.compromissos||[]).forEach(c=>{ if(compFalta(c)<=0) return; const pl=compPlano(c); [cicloOf(h),ymAdd(cicloOf(h),1)].forEach(m=>{ const v=pl[m]||0; if(v>0.5){ const dd=m===cicloOf(h)?h:diaISO(m,DC()); if(dd<=fim) it.push({k:'comp',ref:c.id,ym:m,data:dd,nome:c.nome,valor:v}); } }); });
+  (S.compromissos||[]).forEach(c=>{ if(compFalta(c)<=0) return; const pl=compPlano(c); [cicloOf(h),ymAdd(cicloOf(h),1)].forEach(m=>{ const v=pl[m]||0; if(v>0.5){ const dd=m===cicloOf(h)?h:iniOf(m); if(dd<=fim) it.push({k:'comp',ref:c.id,ym:m,data:dd,nome:c.nome,valor:v}); } }); });
   const ord={in:0,reserva:1,fixo:2,parc:2,comp:3};
   it.sort((a,b)=>a.data.localeCompare(b.data) || ord[a.k]-ord[b.k]);
   const gbal={}; (S.guardados||[]).forEach(g=>gbal[g.id]=g.valor||0);
@@ -927,7 +935,7 @@ function vPainel(sec='painel'){
   const secs={
     painel:()=>`
     <div class="row" style="justify-content:space-between;margin-bottom:6px">
-      <div><h1>Hoje</h1><p class="sub">${dBR(h)} · seu mês vai de salário a salário: <b>${cicloTxt(cicloOf(h))||''}</b> (dia ${DC()}) · <a href="#" id="mudaCiclo">mudar</a></p></div>
+      <div><h1>Hoje</h1><p class="sub">${dBR(h)} · seu mês vai de salário a salário: <b>${cicloTxt(cicloOf(h))||''}</b> · <a href="#" id="mudaCiclo">mudar as datas do salário</a></p></div>
 
     </div>
     ${cardVaiDar(cicloOf(h))}
@@ -1054,7 +1062,7 @@ function catCard(ym){
 }
 let semOff=0;
 function semanasDoCiclo(ym){ const iso=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
-  const ini=diaISO(ym,DC()), prx=diaISO(ymAdd(ym,1),DC()); const fim=(()=>{const d=new Date(prx+'T12:00'); d.setDate(d.getDate()-1); return iso(d);})();
+  const ini=iniOf(ym), prx=iniOf(ymAdd(ym,1)); const fim=(()=>{const d=new Date(prx+'T12:00'); d.setDate(d.getDate()-1); return iso(d);})();
   const d0=new Date(ini+'T12:00'); d0.setDate(d0.getDate()-((d0.getDay()+6)%7)); const out=[];
   for(let d=new Date(d0); iso(d)<=fim; d.setDate(d.getDate()+7)){ const a=iso(d); const e=new Date(d); e.setDate(e.getDate()+6); const b=iso(e);
     const aE=a<ini?ini:a, bE=b>fim?fim:b; out.push({a,b,aE,bE,dias:daysBetween(aE,bE)+1}); }
@@ -1134,7 +1142,7 @@ function cardSemana(){
         <div class="row small" style="gap:6px;margin-top:2px"><button class="btn ghost small" id="semPrev" ${k>0?'':'disabled'} title="semana anterior">‹</button>
           <b>${dBR(w.aE).slice(0,5)} a ${dBR(w.bE).slice(0,5)}</b> ${tipo==='cur'?'<span class="pill p4">esta semana</span>':tipo==='fut'?'<span class="pill pq">próxima</span>':'<span class="pill">já passou</span>'}
           <button class="btn ghost small" id="semNext" ${k<ws.length-1?'':'disabled'} title="próxima semana">›</button>
-          <span class="muted">semana ${k+1} de ${ws.length} do seu mês (<b>${dBR(ini).slice(0,5)} a ${dBR(fimCy).slice(0,5)}</b>, salário dia ${DC()} · <a href="#" class="mudaMes">mudar</a>)</span>${tipo!=='cur'?' <a href="#" id="semHoje">voltar para hoje</a>':''}</div></div>
+          <span class="muted">semana ${k+1} de ${ws.length} do seu mês (<b>${dBR(ini).slice(0,5)} a ${dBR(fimCy).slice(0,5)}</b>, de salário a salário · <a href="#" class="mudaMes">mudar as datas</a>)</span>${tipo!=='cur'?' <a href="#" id="semHoje">voltar para hoje</a>':''}</div></div>
       <div class="row" style="gap:6px"><label class="small row" style="gap:4px" title="Quanto você quer gastar por semana. O que sobrar ou passar vai para a semana seguinte.">R$/semana <input id="semValor" class="mini" style="width:80px" placeholder="auto" value="${valSem>0?String(valSem).replace('.',','):''}"></label><select id="semFonte" class="small" title="O que conta como dinheiro da semana"><option value="caixinha" ${(S.config.semanaFonte||'caixinha')==='caixinha'?'selected':''}>Conta: só o que sai da caixinha</option><option value="tudo" ${S.config.semanaFonte==='tudo'?'selected':''}>Conta: todos os gastos</option></select><select id="semVis" class="small" title="Jeito de ver">${[['classico','Visual: clássico'],['cartoes','Visual: cartões'],['simples','Visual: frase']].map(([v,t])=>`<option value="${v}" ${v===vis?'selected':''}>${t}</option>`).join('')}</select><button class="btn small" id="semLanc">+ Lançar gasto</button></div></div>
 ${faltaSep>0.5?`<div class="alert" style="margin:12px 0 0;background:var(--ok-bg);border:2px solid var(--verde);align-items:center">🌱 <div style="flex:1"><b>Seu mês novo começou em ${dBR(ini).slice(0,5)}!</b> Para ter ${brl(valSem)} por semana até ${dBR(fimCy).slice(0,5)}, separe <b>${brl(faltaSep)}</b> da conta na caixinha do dia a dia. <span class="small muted">(Os números abaixo já contam com esse dinheiro.)</span></div><button class="btn small" id="cxSepMes">✓ Separei ${brl(faltaSep)}</button><button class="btn ghost small" id="cxSepOutro">outro valor</button></div>`:''}
 ${modoCx&&tipo==='cur'?`<div style="margin-top:12px;padding:12px 14px;border-radius:12px;background:var(--ok-bg);border:1px solid var(--verde)"><div style="font-size:17px">🐷 Para o dia a dia até o próximo salário (<b>${dBR(prx).slice(0,5)}</b>) você tem <b class="pos">${brl(caixa)}</b> na caixinha.</div><div class="small" style="margin-top:4px">Dividindo até lá: uns <b>${brl(caixa/Math.max(1,daysBetween(h,prx))*7)} por semana</b> (${brl(caixa/Math.max(1,daysBetween(h,prx)))} por dia). O número abaixo é a parte desta semana — o resto continua guardado para as próximas.</div></div>`:''}
@@ -1253,7 +1261,7 @@ function itensCiclo(cy){ const h=hoje(), its=[]; const ad=k=>(S.config.adiar||{}
   S.dividas.forEach(d=>d.parcelas.filter(p=>ms.includes(ymOf(p.venc))).forEach(p=>{ const key='p|'+p.id; const eff=p.pago?(p.pagoEm||p.venc):(ad(key)||p.venc);
     push({g:'div',key,did:d.id,pid:p.id,due:p.venc,eff,nome:d.credor.split(' — ')[0],obs:numParcela(d,p)?`parcela ${numParcela(d,p)}`:'',valor:p.pago?valParc(p):p.valor,st:p.pago?'pago':ad(key)?'adiado':'pend',quando:p.pago?p.pagoEm:ad(key),btn:p.pago?`<button class="btn ghost small" data-undo="p|${d.id}|${p.id}">desfazer</button>`:`<button class="btn small" data-ppg="${d.id}|${p.id}">Paguei</button>`}); }));
   (S.compromissos||[]).forEach(c=>{ (c.pagamentos||[]).forEach(x=>push({g:'comp',due:x.data,nome:c.nome,valor:x.valor,st:'pago',quando:x.data,btn:`<button class="btn ghost small" data-undo="c|${c.id}|${x.id}">desfazer</button>`}));
-    if(compFalta(c)<=0.5) return; const pl=compPlano(c); const cy0=cicloOf(h); [cy0,ymAdd(cy0,1),ymAdd(cy0,2)].forEach(k=>{ const v=pl[k]||0; if(v<=0.5) return; const due=k===cy0?h:diaISO(k,DC()); const key='comp|'+c.id+'|'+k;
+    if(compFalta(c)<=0.5) return; const pl=compPlano(c); const cy0=cicloOf(h); [cy0,ymAdd(cy0,1),ymAdd(cy0,2)].forEach(k=>{ const v=pl[k]||0; if(v<=0.5) return; const due=k===cy0?h:iniOf(k); const key='comp|'+c.id+'|'+k;
       push({g:'comp',key,due,eff:ad(key)||due,nome:c.nome,valor:v,st:ad(key)?'adiado':'pend',quando:ad(key),btn:`<button class="btn small" data-cpg="${c.id}">Paguei</button>`}); }); });
   const vSem=+S.config.semanaValor||0; const {ws}=semanasDoCiclo(cy);
   const varOrc=vSem>0?ws.reduce((s,w)=>s+vSem*Math.min(7,w.dias)/7,0):S.fixos.filter(f=>f.variavel).reduce((s,f)=>s+valorMes(f,cy),0);
@@ -1363,7 +1371,7 @@ function cardPrio(antes,prox){ const its=antes.filter(x=>x.k!=='reserva').map(x=
     <table style="margin-top:6px">${rows}</table>
     ${(()=>{ const t=(S.planoBencao||[]).filter(b=>!b.feito).reduce((s,b)=>s+b.valor,0); return `<p class="small muted" style="margin:8px 0 0">✨ O que pode esperar você pode jogar <b>para a bênção</b>: sai das contas do mês e vai para a lista na aba <b>✨ Bênçãos</b>.${t?` Hoje tem <b>${brl(t)}</b> planejados lá.`:''}</p>`; })()}</div>`; }
 let benSimVal=null;
-const fimCiclo = m => { const d=new Date(diaISO(ymAdd(m,1),DC())+'T12:00'); d.setDate(d.getDate()-1); return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`; };
+const fimCiclo = m => fimOf(m);
 function itensBencaoComp(c){ const was=c.viaBencao; delete c.viaBencao; const pl=compPlano(c); if(was) c.viaBencao=true;
   return Object.keys(pl).filter(m=>pl[m]>0.5).sort().map(m=>({id:uid(),nome:`${c.nome} (até ${dBR(fimCiclo(m)).slice(0,5)})`,valor:Math.round(pl[m]*100)/100,k:'c',ref:c.id,ym:m,em:hoje()})); }
 async function paraBencao(k,ref,ym){ S.planoBencao ||= [];
