@@ -499,7 +499,7 @@ function ouvirRemoto(){ if(!REF||unsubSnap) return;
     if(b.salt!==b64(SALT)){ toast('A senha foi trocada em outro aparelho'); bloquear(); return; }
     try{ const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(b.iv)},CK,unb64(b.data)); S=JSON.parse(new TextDecoder().decode(pt)); migrar(); lastApplied=b.updatedAt; lsSet(JSON.stringify(b)); render(); toast('Atualizado com o outro aparelho'); }catch(_){} },
     ()=>{ unsubSnap=null; SYNC='erro'; updFoot(); }); }
-const VERSAO='6.82';
+const VERSAO='6.83';
 function updFoot(){ const f=$('#footInfo'); if(f&&S) f.innerHTML=`${MODO==='manu'?'👀 Visualização da Manu':SYNC==='pc'?'💾 Salvo neste computador (com cópia automática)':SYNC==='on'?'🔄 Sincronizado entre aparelhos':SYNC==='erro'?'⚠ Sem conexão — salvo neste aparelho':'Dados só neste aparelho'}<br>Último backup: ${S.lastBackup?dBR(S.lastBackup):'nunca'}<br><span style="opacity:.7">Semear v${VERSAO}</span>`; }
 async function setPassword(pw){ SALT = crypto.getRandomValues(new Uint8Array(16)); CK = await deriveKey(pw, SALT); }
 
@@ -538,7 +538,7 @@ async function lockScreen(){
     }
   };
 }
-function entrar(){ migrar(); if(MODO==='dono'&&!DBH){ mergeLocalPet(); setTimeout(famLocal,500); } $('#lock').classList.add('hidden'); $('#appRoot').classList.remove('hidden'); render(); if(MODO==='dono'){ ouvirRemoto(); ouvirAcoes(); ouvirPet(); agendarAcessos(); setTimeout(novidades,400); } }
+function entrar(){ migrar(); if(MODO==='dono'&&!DBH){ mergeLocalPet(); setTimeout(famLocal,500); } $('#lock').classList.add('hidden'); $('#appRoot').classList.remove('hidden'); render(); if(MODO==='dono'){ ouvirRemoto(); ouvirAcoes(); ouvirPet(); agendarAcessos(); setTimeout(agendarAcessos,6000); setTimeout(agendarAcessos,20000); setTimeout(novidades,400); } }
 function bloquear(){ S=null; CK=null; pendImport=[]; FAM=null; FAMPW=''; [unsubSnap,unsubFam,unsubAc,unsubPet].forEach(u=>{ try{ u&&u(); }catch(_){} }); unsubSnap=unsubFam=unsubAc=unsubPet=null; PETC=null; if(unsubSnap){ unsubSnap(); unsubSnap=null; } $('#main').innerHTML=''; lockScreen(); }
 // bloqueio automático após 10 min sem uso
 let idleT; const AUTO_LOCK_MS = 10*60*1000;
