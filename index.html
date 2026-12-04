@@ -499,7 +499,7 @@ function ouvirRemoto(){ if(!REF||unsubSnap) return;
     if(b.salt!==b64(SALT)){ toast('A senha foi trocada em outro aparelho'); bloquear(); return; }
     try{ const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(b.iv)},CK,unb64(b.data)); S=JSON.parse(new TextDecoder().decode(pt)); migrar(); lastApplied=b.updatedAt; lsSet(JSON.stringify(b)); render(); toast('Atualizado com o outro aparelho'); }catch(_){} },
     ()=>{ unsubSnap=null; SYNC='erro'; updFoot(); }); }
-const VERSAO='6.79';
+const VERSAO='6.80';
 function updFoot(){ const f=$('#footInfo'); if(f&&S) f.innerHTML=`${MODO==='manu'?'👀 Visualização da Manu':SYNC==='pc'?'💾 Salvo neste computador (com cópia automática)':SYNC==='on'?'🔄 Sincronizado entre aparelhos':SYNC==='erro'?'⚠ Sem conexão — salvo neste aparelho':'Dados só neste aparelho'}<br>Último backup: ${S.lastBackup?dBR(S.lastBackup):'nunca'}<br><span style="opacity:.7">Semear v${VERSAO}</span>`; }
 async function setPassword(pw){ SALT = crypto.getRandomValues(new Uint8Array(16)); CK = await deriveKey(pw, SALT); }
 
@@ -2083,9 +2083,11 @@ function pizzaMini(tit,ent,sai,semSobra,lb){ lb=lb||{}; const t=ent+sai; const R
     ${semSobra?'':`<div style="margin-top:6px;background:${sob>=0?'#E7E8DF':'#F6DADF'};border-radius:10px;padding:7px 9px;font-size:13px">${sob>=0?(lb.o||'✅ Sobra'):'⚠️ Falta'} <b style="font-size:16px;color:${sob>=0?'#6F7A5C':'#A64B5B'}">${brl(Math.abs(sob))}</b></div>`}</div>`; }
 function pizzaNat(){ const P=petC(); const pE=+P?.renda||0, pS=P?petTotal(P)+petDiv(P):0; let r; try{ r=realMes(); }catch(_){ const n=numerosMes(); return pizzaES(n.sal+(n.ben||0),n.dv+n.fx+n.dia,pE,pS,'',true); }
   const f=dBR(r.fim).slice(0,5); const tem=r.saldo+r.cx+r.aRec, vai=r.dvF+r.fxF+r.dd; const sg=t=>`<div style="align-self:center;font-size:26px;color:var(--muted)">${t}</div>`;
-  const lN={e:`🏦 ${S.config.nomeConta||'Itaú'} + 🐷 caixinha`,s:'📋 Vai pagar',o:`✅ Fica até ${f}`};
-  return `<div class="card" style="margin-bottom:14px"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:6px"><h2 style="margin:0">🏡 Nós dois neste mês</h2><span class="small muted">você: o que tem até ${f} × o que ainda vai pagar (mesmos números do Meu mês) · ele: salário × contas e parcelas</span></div>
-   <div style="display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap;margin-top:8px">${pizzaMini('👩 Nat',tem,vai,false,lN)}${sg('+')}${pizzaMini('👨 Peterson',pE,pS)}${sg('=')}${pizzaMini('🏡 Juntos',tem+pE,vai+pS,false,{e:'💰 Tem / entra',s:'📋 Vai pagar',o:'🌱 Livre'})}</div></div>`; }
+  const ent=r.rec+r.aRec, fica=tem-vai, sai=ent-fica; const regP=r.dvP+r.fxP+r.gCx; const outros=sai-vai-regP;
+  const lN={e:'💰 Entrou',s:'💸 Saiu',o:`✅ Fica até ${f}`};
+  const det=`<div class="small" style="text-align:left;margin-top:6px;line-height:1.5;color:var(--muted)">💰 entrou: pró-labore ${brl(r.rec-r.benR)}${r.benR>0.5?` + bênção ${brl(r.benR)}`:''}${r.aRec>0.5?` + ainda entra ${brl(r.aRec)}`:''}<br>💸 saiu: dívidas ${brl(r.dvP)} · contas ${brl(r.fxP)} · dia a dia ${brl(r.gCx)}${vai>0.5?` · ainda vai pagar ${brl(vai)}`:''}${Math.abs(outros)>1?` · ${outros>0?'outros (atrasados de meses anteriores e gastos sem lançamento)':'ajuste'} ${brl(Math.abs(outros))}`:''}<br>✅ fica: Itaú ${brl(r.saldo)} + caixinha ${brl(r.cx)}${r.aRec>0.5?` + ainda entra ${brl(r.aRec)}`:''}${vai>0.5?` − ainda vai pagar ${brl(vai)}`:''}</div>`;
+  return `<div class="card" style="margin-bottom:14px"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:6px"><h2 style="margin:0">🏡 Nós dois neste mês</h2><span class="small muted">este mês: o que entrou × o que saiu (já pago + ainda vai pagar) · verde = entrou · rosa = saiu</span></div>
+   <div style="display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap;margin-top:8px">${pizzaMini('👩 Nat',ent,sai,false,lN).replace(/<\/div>$/,det+'</div>')}${sg('+')}${pizzaMini('👨 Peterson',pE,pS)}${sg('=')}${pizzaMini('🏡 Juntos',ent+pE,sai+pS)}</div></div>`; }
 function pizzaES(nE,nS,pE,pS,sub,tudo){ const sg=t=>`<div style="align-self:center;font-size:26px;color:var(--muted)">${t}</div>`;
   return `<div class="card" style="margin-bottom:14px"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:6px"><h2 style="margin:0">🏡 Entrou × Saiu${tudo?' <span class="small muted" style="font-weight:400">· este mês</span>':''}</h2><span class="small muted">${sub||'contas e parcelas do mês'} · verde = entrou · rosa = saiu</span></div>
    <div style="display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap;margin-top:8px">${pizzaMini('👩 Nat',nE,nS,!tudo)}${sg('+')}${pizzaMini('👨 Peterson',pE,pS)}${sg('=')}${pizzaMini('🏡 Juntos',nE+pE,nS+pS,!tudo)}</div></div>`; }
